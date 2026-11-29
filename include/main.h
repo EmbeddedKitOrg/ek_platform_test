@@ -10,5 +10,6 @@
 #define EXPORT_ORDER_BOARD_TIMER (0)
 #define EXPORT_ORDER_BOARD_UART  (1)
 #define EXPORT_ORDER_BOARD_LED   (2)
+#define EXPORT_ORDER_BOARD_SPI   (3)
 
 #endif /* __MAIN_H */
