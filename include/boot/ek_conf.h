@@ -21,6 +21,7 @@
 #define EKCFG_STATIC_ALLOC    (1)
 #define EKCFG_LOG             (1)
 #define EKCFG_LOG_COLOR       (1)
+#define EKCFG_ASSERT          (1)
 #define EKCFG_VFS             (1)
 #define EKCFG_BOOT            (1)
 #define EKCFG_BOOT_ROLE       (0)
