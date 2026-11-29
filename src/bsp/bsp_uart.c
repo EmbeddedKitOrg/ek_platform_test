@@ -48,7 +48,7 @@ int bsp_uart_send_data(uint8_t ch)
     return ch;
 }
 
-#define BSP_UART_RX_BUF_SIZE (128) /* SPSC 实际可存 127 字节 */
+#define BSP_UART_RX_BUF_SIZE (2048) /* SPSC 实际可存 2047 字节 */
 EK_DEFINE_RINGBUF_SPSC(s_uart_rx_rb, uint8_t, BSP_UART_RX_BUF_SIZE);
 
 static int s_open_count;

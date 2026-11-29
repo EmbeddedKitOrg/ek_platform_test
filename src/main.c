@@ -76,11 +76,3 @@ int main(void)
     {
     }
 }
-
-uint32_t ek_port_log_get_tick(void)
-{
-#if EKCFG_RTOS == 1
-    return (uint32_t)(ek_os_kernel_time() / 1000UL);
-#endif
-    return 0;
-}

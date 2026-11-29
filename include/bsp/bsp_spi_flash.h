@@ -20,8 +20,9 @@
 /** ioctl 请求码 */
 #define BSP_SPI_FLASH_IOCTL_GET_INFO     (0x01U) /**< 获取芯片信息，arg: bsp_spi_flash_info_t * */
 #define BSP_SPI_FLASH_IOCTL_ERASE_SECTOR (0x02U) /**< 擦除单个 4KB 扇区，arg: const uint32_t *addr */
-#define BSP_SPI_FLASH_IOCTL_ERASE_RANGE  (0x03U) /**< 擦除指定范围（按 4KB 扇区覆盖），arg: const bsp_spi_flash_erase_t * */
-#define BSP_SPI_FLASH_IOCTL_ERASE_CHIP   (0x04U) /**< 整片擦除，arg: NULL */
+#define BSP_SPI_FLASH_IOCTL_ERASE_RANGE \
+    (0x03U) /**< 擦除指定范围（按 4KB 扇区覆盖），arg: const bsp_spi_flash_erase_t * */
+#define BSP_SPI_FLASH_IOCTL_ERASE_CHIP (0x04U) /**< 整片擦除，arg: NULL */
 
 /**
  * @brief SPI NOR Flash 芯片信息

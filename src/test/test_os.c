@@ -1452,8 +1452,7 @@ static void _workq_test(void)
 
     uint64_t t_sched = ek_os_kernel_time();
     OS_CHECK(ek_os_workq_schedule(wq, &d_late.dwork, EK_OS_MSEC(30)) == 0, "schedule late dwork (30ms)");
-    OS_CHECK(ek_os_workq_schedule(wq, &d_late.dwork, EK_OS_MSEC(10)) == -EBUSY,
-             "duplicate schedule returns -EBUSY");
+    OS_CHECK(ek_os_workq_schedule(wq, &d_late.dwork, EK_OS_MSEC(10)) == -EBUSY, "duplicate schedule returns -EBUSY");
     // 较早到期的节点后插入，应抢占延时队头并唤醒工作线程重算超时
     OS_CHECK(ek_os_workq_schedule(wq, &d_early.dwork, EK_OS_MSEC(10)) == 0, "schedule early dwork (10ms)");
     OS_CHECK(ek_os_work_state(&d_early.dwork.work) == EK_OS_WORK_DELAYED, "delayed work reports EK_OS_WORK_DELAYED");
@@ -1510,10 +1509,8 @@ static void _workq_test(void)
 
         // 对运行中工作项的非阻塞取消、timeout==0 与有限超时校验
         OS_CHECK(ek_os_workq_cancel(&bctx.work) == -EBUSY, "cancel on running work returns -EBUSY");
-        OS_CHECK(ek_os_workq_cancel_sync(&bctx.work, 0) == -EAGAIN,
-                 "cancel_sync(0) on running work returns -EAGAIN");
-        OS_CHECK(ek_os_work_state(&bctx.work) == EK_OS_WORK_RUNNING,
-                 "cancel_sync(0) does not leak CANCELING bit");
+        OS_CHECK(ek_os_workq_cancel_sync(&bctx.work, 0) == -EAGAIN, "cancel_sync(0) on running work returns -EAGAIN");
+        OS_CHECK(ek_os_work_state(&bctx.work) == EK_OS_WORK_RUNNING, "cancel_sync(0) does not leak CANCELING bit");
         OS_CHECK(ek_os_workq_cancel_sync(&bctx.work, EK_OS_MSEC(5)) == -ETIMEDOUT,
                  "timed cancel_sync on running work returns -ETIMEDOUT");
         OS_CHECK(ek_os_work_state(&bctx.work) == EK_OS_WORK_RUNNING,
@@ -1576,11 +1573,12 @@ static void _workq_test(void)
         uint64_t align;
         uint8_t buf[EK_OS_WORKQ_STATIC_BUF_SIZE(TEST_STACK) + 8U];
     } unaligned_wq_mem;
-    OS_CHECK(ek_os_workq_create_static(
-                 unaligned_wq_mem.buf + 1U, sizeof(unaligned_wq_mem.buf) - 1U, "st", PRIO_MID) == NULL,
+    OS_CHECK(ek_os_workq_create_static(unaligned_wq_mem.buf + 1U, sizeof(unaligned_wq_mem.buf) - 1U, "st", PRIO_MID) ==
+                 NULL,
              "workq_create_static unaligned returns NULL");
 
-    ek_os_workq_t *st_wq = ek_os_workq_create_static(s_static_wq_mem.buf, sizeof(s_static_wq_mem.buf), "wq_st", PRIO_MID);
+    ek_os_workq_t *st_wq =
+        ek_os_workq_create_static(s_static_wq_mem.buf, sizeof(s_static_wq_mem.buf), "wq_st", PRIO_MID);
     OS_CHECK(st_wq != NULL, "workq_create_static");
     if (st_wq)
     {

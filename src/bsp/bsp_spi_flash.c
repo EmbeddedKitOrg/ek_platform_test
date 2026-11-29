@@ -8,18 +8,21 @@
 
 EK_LOG_MODULE(__FILE_NAME__, EK_LOG_LEVEL_WARN);
 
-#    define CMD_WRITE_ENABLE  (0x06U)
-#    define CMD_READ_SR1      (0x05U)
-#    define CMD_READ_DATA     (0x03U)
-#    define CMD_PAGE_PROGRAM  (0x02U)
-#    define CMD_SECTOR_ERASE  (0x20U)
-#    define CMD_CHIP_ERASE    (0xC7U)
-#    define CMD_READ_JEDEC_ID (0x9FU)
+#    define CMD_WRITE_ENABLE            (0x06U)
+#    define CMD_READ_SR1                (0x05U)
+#    define CMD_READ_DATA               (0x03U)
+#    define CMD_PAGE_PROGRAM            (0x02U)
+#    define CMD_SECTOR_ERASE            (0x20U)
+#    define CMD_BLOCK_ERASE_64K         (0xD8U)
+#    define CMD_CHIP_ERASE              (0xC7U)
+#    define CMD_READ_JEDEC_ID           (0x9FU)
 
-#    define SR1_BUSY_MASK (0x01U)
+#    define BSP_SPI_FLASH_BLOCK64K_SIZE (65536U)
 
-#    define FLASH_PROG_WAIT_LOOPS  (500000U)
-#    define FLASH_ERASE_WAIT_LOOPS (5000000U)
+#    define SR1_BUSY_MASK               (0x01U)
+
+#    define FLASH_PROG_WAIT_LOOPS       (500000U)
+#    define FLASH_ERASE_WAIT_LOOPS      (5000000U)
 
 typedef struct
 {
@@ -87,24 +90,35 @@ static int _flash_probe(bsp_spi_flash_dev_t *dev)
     return 0;
 }
 
-static int _flash_erase_sector(bsp_spi_flash_dev_t *dev, uint32_t addr)
+static int
+_flash_erase_unit(bsp_spi_flash_dev_t *dev, uint32_t addr, uint8_t cmd_op, uint32_t unit_size, uint32_t wait_loops)
 {
     if (addr >= dev->capacity) return -EINVAL;
 
-    uint32_t sector_addr = addr & ~(BSP_SPI_FLASH_SECTOR_SIZE - 1U);
+    uint32_t aligned_addr = addr & ~(unit_size - 1U);
     int err = _flash_write_enable(dev);
     if (err < 0) return err;
 
     uint8_t cmd[4] = {
-        CMD_SECTOR_ERASE,
-        (uint8_t)(sector_addr >> 16U),
-        (uint8_t)(sector_addr >> 8U),
-        (uint8_t)(sector_addr),
+        cmd_op,
+        (uint8_t)(aligned_addr >> 16U),
+        (uint8_t)(aligned_addr >> 8U),
+        (uint8_t)(aligned_addr),
     };
     err = _flash_xfer(dev, cmd, sizeof(cmd), NULL, 0U);
     if (err < 0) return err;
 
-    return _flash_wait_busy(dev, FLASH_ERASE_WAIT_LOOPS);
+    return _flash_wait_busy(dev, wait_loops);
+}
+
+static int _flash_erase_sector(bsp_spi_flash_dev_t *dev, uint32_t addr)
+{
+    return _flash_erase_unit(dev, addr, CMD_SECTOR_ERASE, BSP_SPI_FLASH_SECTOR_SIZE, FLASH_ERASE_WAIT_LOOPS);
+}
+
+static int _flash_erase_block64k(bsp_spi_flash_dev_t *dev, uint32_t addr)
+{
+    return _flash_erase_unit(dev, addr, CMD_BLOCK_ERASE_64K, BSP_SPI_FLASH_BLOCK64K_SIZE, FLASH_ERASE_WAIT_LOOPS * 2U);
 }
 
 static int _flash_page_program(bsp_spi_flash_dev_t *dev, uint32_t addr, const uint8_t *data, size_t len)
@@ -249,48 +263,59 @@ static int _flash_ioctl(void *file_priv, uint32_t request, void *arg)
     switch (request)
     {
         case BSP_SPI_FLASH_IOCTL_GET_INFO:
-        {
-            if (!arg) return -EINVAL;
-            bsp_spi_flash_info_t *info = (bsp_spi_flash_info_t *)arg;
-            info->jedec_id = dev->jedec_id;
-            info->capacity = dev->capacity;
-            info->sector_size = BSP_SPI_FLASH_SECTOR_SIZE;
-            info->page_size = BSP_SPI_FLASH_PAGE_SIZE;
-            return 0;
-        }
-        case BSP_SPI_FLASH_IOCTL_ERASE_SECTOR:
-        {
-            if (!arg) return -EINVAL;
-            uint32_t addr = *(const uint32_t *)arg;
-            return _flash_erase_sector(dev, addr);
-        }
-        case BSP_SPI_FLASH_IOCTL_ERASE_RANGE:
-        {
-            if (!arg) return -EINVAL;
-            const bsp_spi_flash_erase_t *req = (const bsp_spi_flash_erase_t *)arg;
-            if (req->size == 0U) return 0;
-            if (req->addr >= dev->capacity || req->size > (size_t)(dev->capacity - req->addr)) return -EINVAL;
-
-            uint32_t start = req->addr & ~(BSP_SPI_FLASH_SECTOR_SIZE - 1U);
-            uint32_t end = req->addr + (uint32_t)req->size;
-            for (uint32_t cur = start; cur < end; cur += BSP_SPI_FLASH_SECTOR_SIZE)
             {
-                int err = _flash_erase_sector(dev, cur);
-                if (err < 0) return err;
+                if (!arg) return -EINVAL;
+                bsp_spi_flash_info_t *info = (bsp_spi_flash_info_t *)arg;
+                info->jedec_id = dev->jedec_id;
+                info->capacity = dev->capacity;
+                info->sector_size = BSP_SPI_FLASH_SECTOR_SIZE;
+                info->page_size = BSP_SPI_FLASH_PAGE_SIZE;
+                return 0;
             }
-            return 0;
-        }
+        case BSP_SPI_FLASH_IOCTL_ERASE_SECTOR:
+            {
+                if (!arg) return -EINVAL;
+                uint32_t addr = *(const uint32_t *)arg;
+                return _flash_erase_sector(dev, addr);
+            }
+        case BSP_SPI_FLASH_IOCTL_ERASE_RANGE:
+            {
+                if (!arg) return -EINVAL;
+                const bsp_spi_flash_erase_t *req = (const bsp_spi_flash_erase_t *)arg;
+                if (req->size == 0U) return 0;
+                if (req->addr >= dev->capacity || req->size > (size_t)(dev->capacity - req->addr)) return -EINVAL;
+
+                uint32_t start = req->addr & ~(BSP_SPI_FLASH_SECTOR_SIZE - 1U);
+                uint32_t end = req->addr + (uint32_t)req->size;
+                uint32_t cur = start;
+                while (cur < end)
+                {
+                    if ((cur & (BSP_SPI_FLASH_BLOCK64K_SIZE - 1U)) == 0U && (end - cur) >= BSP_SPI_FLASH_BLOCK64K_SIZE)
+                    {
+                        int err = _flash_erase_block64k(dev, cur);
+                        if (err < 0) return err;
+                        cur += BSP_SPI_FLASH_BLOCK64K_SIZE;
+                    }
+                    else
+                    {
+                        int err = _flash_erase_sector(dev, cur);
+                        if (err < 0) return err;
+                        cur += BSP_SPI_FLASH_SECTOR_SIZE;
+                    }
+                }
+                return 0;
+            }
         case BSP_SPI_FLASH_IOCTL_ERASE_CHIP:
-        {
-            int err = _flash_write_enable(dev);
-            if (err < 0) return err;
+            {
+                int err = _flash_write_enable(dev);
+                if (err < 0) return err;
 
-            uint8_t cmd = CMD_CHIP_ERASE;
-            err = _flash_xfer(dev, &cmd, 1U, NULL, 0U);
-            if (err < 0) return err;
+                uint8_t cmd = CMD_CHIP_ERASE;
+                err = _flash_xfer(dev, &cmd, 1U, NULL, 0U);
+                if (err < 0) return err;
 
-            return _flash_wait_busy(dev, FLASH_ERASE_WAIT_LOOPS * 10U);
-        }
+                return _flash_wait_busy(dev, FLASH_ERASE_WAIT_LOOPS * 10U);
+            }
         default:
             return -ENOTSUP;
     }

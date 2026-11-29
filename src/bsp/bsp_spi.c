@@ -55,10 +55,8 @@ void bsp_spi4_init(void)
     gpio_af_set(BSP_SPI4_GPIO_PORT, BSP_SPI4_GPIO_AF, BSP_SPI4_SCK_PIN | BSP_SPI4_MISO_PIN | BSP_SPI4_MOSI_PIN);
     gpio_mode_set(
         BSP_SPI4_GPIO_PORT, GPIO_MODE_AF, GPIO_PUPD_NONE, BSP_SPI4_SCK_PIN | BSP_SPI4_MISO_PIN | BSP_SPI4_MOSI_PIN);
-    gpio_output_options_set(BSP_SPI4_GPIO_PORT,
-                            GPIO_OTYPE_PP,
-                            GPIO_OSPEED_50MHZ,
-                            BSP_SPI4_SCK_PIN | BSP_SPI4_MISO_PIN | BSP_SPI4_MOSI_PIN);
+    gpio_output_options_set(
+        BSP_SPI4_GPIO_PORT, GPIO_OTYPE_PP, GPIO_OSPEED_50MHZ, BSP_SPI4_SCK_PIN | BSP_SPI4_MISO_PIN | BSP_SPI4_MOSI_PIN);
 
     // 软件片选默认拉高释放从机
     gpio_bit_set(BSP_SPI4_CS0_PORT, BSP_SPI4_CS0_PIN);
