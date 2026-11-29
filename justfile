@@ -73,3 +73,9 @@ format:
     fd -e c -e h . src include lib -x clang-format -i
     
 run:build flash monitor
+
+bootloader:build
+    probe-rs download --speed 4000 --chip GD32F470ZG ./build/bootloader.elf
+    probe-rs reset --chip GD32F470ZG
+    clear
+    tio -b 115200 /dev/ttyACM0 

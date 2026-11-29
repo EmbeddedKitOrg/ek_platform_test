@@ -15,8 +15,9 @@ set(INC_DIRS
     ${CMAKE_CURRENT_SOURCE_DIR}/include/bsp
 )
 
-# 收集源文件
+# 收集源文件（排除 Bootloader 专属目录）
 file(GLOB_RECURSE SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+list(FILTER SRCS EXCLUDE REGEX "/src/boot/")
 
 set(EK_BENCH_TM "OFF" CACHE STRING "Thread-Metric benchmark case: OFF|basic|cooperative|preemptive|interrupt|interrupt_preemption|message|synchronization|memory")
 set(EK_BENCH_TM_DURATION "30" CACHE STRING "Thread-Metric report interval in seconds")
@@ -102,6 +103,20 @@ ek_platform_configure(
 )
 add_subdirectory(lib/ek_platform)
 
+file(GLOB_RECURSE BOOT_SRCS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/boot/*.c)
+
+ek_platform_add_bootloader(
+    NAME bootloader
+    CONF "${CMAKE_CURRENT_SOURCE_DIR}/include/boot/ek_conf.h"
+    SOURCES ${BOOT_SRCS}
+            src/bsp/bsp_sys.c
+            src/bsp/bsp_uart.c
+            src/bsp/bsp_spi.c
+            src/bsp/bsp_spi_flash.c
+    INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/include"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/include/bsp"
+)
+
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${INC_DIRS}
 )
@@ -115,4 +130,10 @@ target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
     -fdiagnostics-color=always
     -Wall
     -Wextra
+)
+
+ek_platform_pack_image(
+    TARGET ${CMAKE_PROJECT_NAME}
+    VERSION 1
+    OTA
 )
