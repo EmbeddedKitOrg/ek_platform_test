@@ -26,7 +26,7 @@ int main(void)
     // vec_test();
     // vfs_test();
     // shell_test();
-    EK_LOG_INFO("hello (%s)", ek_build_mode_str());
+    EK_LOG_INFO("Mode:(%s)", ek_build_mode_str());
 
 #if EKCFG_RTOS == 1
     EK_LOG_INFO("main: entering RTOS");
@@ -84,4 +84,3 @@ uint32_t ek_port_log_get_tick(void)
 #endif
     return 0;
 }
-
