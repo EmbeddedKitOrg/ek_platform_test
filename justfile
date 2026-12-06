@@ -124,3 +124,15 @@ lm-run mode="RelWithDebInfo" iters="1000": (lm-flash mode iters)
     clear
     probe-rs reset --chip {{chip}}
     tio -b {{baud}} {{port}}
+
+# ----------------------------------------------------------------------------
+# Kconfig 配置界面 (ESP-IDF Textual menuconfig)
+# ----------------------------------------------------------------------------
+
+# 交互配置主工程 (生成 include/ek_conf.h)
+menuconfig:
+    uv run --with esp-idf-kconfig lib/ek_platform/tools/menuconfig.py --config ek.config --out include/ek_conf.h
+
+# 交互配置 Bootloader (生成 include/boot/ek_conf.h)
+menuconfig-boot:
+    uv run --with esp-idf-kconfig lib/ek_platform/tools/menuconfig.py --config boot.config --out include/boot/ek_conf.h
