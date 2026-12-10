@@ -325,29 +325,29 @@ typedef struct
 #define GET_DATE_YR(regval)  GET_BITS((regval), 16, 23) /*!< get value of RTC_DATE_YR bit field */
 
 /* ctl register value */
-#define CTL_OS(regval)             (BITS(21, 22) & ((uint32_t)(regval) << 21)) /*!< write value to RTC_CTL_OS bit field */
-#define RTC_OS_DISABLE             CTL_OS(0) /*!< disable output RTC_ALARM */
-#define RTC_OS_ALARM0              CTL_OS(1) /*!< enable alarm0 flag output */
-#define RTC_OS_ALARM1              CTL_OS(2) /*!< enable alarm1 flag output */
-#define RTC_OS_WAKEUP              CTL_OS(3) /*!< enable wakeup flag output */
+#define CTL_OS(regval)        (BITS(21, 22) & ((uint32_t)(regval) << 21)) /*!< write value to RTC_CTL_OS bit field */
+#define RTC_OS_DISABLE        CTL_OS(0) /*!< disable output RTC_ALARM */
+#define RTC_OS_ALARM0         CTL_OS(1) /*!< enable alarm0 flag output */
+#define RTC_OS_ALARM1         CTL_OS(2) /*!< enable alarm1 flag output */
+#define RTC_OS_WAKEUP         CTL_OS(3) /*!< enable wakeup flag output */
 
-#define RTC_CALIBRATION_512HZ      RTC_CTL_COEN /*!< calibration output of 512Hz is enable */
-#define RTC_CALIBRATION_1HZ        (RTC_CTL_COEN | RTC_CTL_COS) /*!< calibration output of 1Hz is enable */
-#define RTC_ALARM0_HIGH            RTC_OS_ALARM0 /*!< enable alarm0 flag output with high level */
-#define RTC_ALARM0_LOW             (RTC_OS_ALARM0 | RTC_CTL_OPOL) /*!< enable alarm0 flag output with low level*/
-#define RTC_ALARM1_HIGH            RTC_OS_ALARM1 /*!< enable alarm1 flag output with high level */
-#define RTC_ALARM1_LOW             (RTC_OS_ALARM1 | RTC_CTL_OPOL) /*!< enable alarm1 flag output with low level*/
-#define RTC_WAKEUP_HIGH            RTC_OS_WAKEUP /*!< enable wakeup flag output with high level */
-#define RTC_WAKEUP_LOW             (RTC_OS_WAKEUP | RTC_CTL_OPOL) /*!< enable wakeup flag output with low level*/
+#define RTC_CALIBRATION_512HZ RTC_CTL_COEN /*!< calibration output of 512Hz is enable */
+#define RTC_CALIBRATION_1HZ   (RTC_CTL_COEN | RTC_CTL_COS) /*!< calibration output of 1Hz is enable */
+#define RTC_ALARM0_HIGH       RTC_OS_ALARM0 /*!< enable alarm0 flag output with high level */
+#define RTC_ALARM0_LOW        (RTC_OS_ALARM0 | RTC_CTL_OPOL) /*!< enable alarm0 flag output with low level*/
+#define RTC_ALARM1_HIGH       RTC_OS_ALARM1 /*!< enable alarm1 flag output with high level */
+#define RTC_ALARM1_LOW        (RTC_OS_ALARM1 | RTC_CTL_OPOL) /*!< enable alarm1 flag output with low level*/
+#define RTC_WAKEUP_HIGH       RTC_OS_WAKEUP /*!< enable wakeup flag output with high level */
+#define RTC_WAKEUP_LOW        (RTC_OS_WAKEUP | RTC_CTL_OPOL) /*!< enable wakeup flag output with low level*/
 
-#define RTC_24HOUR                 ((uint32_t)0x00000000U) /*!< 24-hour format */
-#define RTC_12HOUR                 RTC_CTL_CS /*!< 12-hour format */
+#define RTC_24HOUR            ((uint32_t)0x00000000U) /*!< 24-hour format */
+#define RTC_12HOUR            RTC_CTL_CS /*!< 12-hour format */
 
 #define RTC_TIMESTAMP_RISING_EDGE  ((uint32_t)0x00000000U) /*!< rising edge is valid event edge for time-stamp event */
 #define RTC_TIMESTAMP_FALLING_EDGE RTC_CTL_TSEG /*!< falling edge is valid event edge for time-stamp event */
 
 /* psc register value */
-#define PSC_FACTOR_S(regval)     (BITS(0, 14) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_PSC_FACTOR_S bit field */
+#define PSC_FACTOR_S(regval) (BITS(0, 14) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_PSC_FACTOR_S bit field */
 #define GET_PSC_FACTOR_S(regval) GET_BITS((regval), 0, 14) /*!< get value of RTC_PSC_FACTOR_S bit field */
 
 #define PSC_FACTOR_A(regval) \
@@ -355,16 +355,16 @@ typedef struct
 #define GET_PSC_FACTOR_A(regval) GET_BITS((regval), 16, 22) /*!< get value of RTC_PSC_FACTOR_A bit field */
 
 /* alrmtd register value */
-#define ALRMTD_SC(regval)      (BITS(0, 6) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_ALRMTD_SC bit field */
-#define GET_ALRMTD_SC(regval)  GET_BITS((regval), 0, 6) /*!< get value of RTC_ALRMTD_SC bit field */
+#define ALRMTD_SC(regval)     (BITS(0, 6) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_ALRMTD_SC bit field */
+#define GET_ALRMTD_SC(regval) GET_BITS((regval), 0, 6) /*!< get value of RTC_ALRMTD_SC bit field */
 
-#define ALRMTD_MN(regval)      (BITS(8, 14) & ((uint32_t)(regval) << 8)) /*!< write value to RTC_ALRMTD_MN bit field */
-#define GET_ALRMTD_MN(regval)  GET_BITS((regval), 8, 14) /*!< get value of RTC_ALRMTD_MN bit field */
+#define ALRMTD_MN(regval)     (BITS(8, 14) & ((uint32_t)(regval) << 8)) /*!< write value to RTC_ALRMTD_MN bit field */
+#define GET_ALRMTD_MN(regval) GET_BITS((regval), 8, 14) /*!< get value of RTC_ALRMTD_MN bit field */
 
-#define ALRMTD_HR(regval)      (BITS(16, 21) & ((uint32_t)(regval) << 16)) /*!< write value to RTC_ALRMTD_HR bit field */
-#define GET_ALRMTD_HR(regval)  GET_BITS((regval), 16, 21) /*!< get value of RTC_ALRMTD_HR bit field */
+#define ALRMTD_HR(regval)     (BITS(16, 21) & ((uint32_t)(regval) << 16)) /*!< write value to RTC_ALRMTD_HR bit field */
+#define GET_ALRMTD_HR(regval) GET_BITS((regval), 16, 21) /*!< get value of RTC_ALRMTD_HR bit field */
 
-#define ALRMTD_DAY(regval)     (BITS(24, 29) & ((uint32_t)(regval) << 24)) /*!< write value to RTC_ALRMTD_DAY bit field */
+#define ALRMTD_DAY(regval) (BITS(24, 29) & ((uint32_t)(regval) << 24)) /*!< write value to RTC_ALRMTD_DAY bit field */
 #define GET_ALRMTD_DAY(regval) GET_BITS((regval), 24, 29) /*!< get value of RTC_ALRMTD_DAY bit field */
 
 #define RTC_ALARM_NONE_MASK    ((uint32_t)0x00000000U) /*!< alarm none mask */
@@ -385,7 +385,7 @@ typedef struct
 #define SS_SSC(regval) (BITS(0, 15) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_SS_SSC bit field */
 
 /* shiftctl register value */
-#define SHIFTCTL_SFS(regval)  (BITS(0, 14) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_SHIFTCTL_SFS bit field */
+#define SHIFTCTL_SFS(regval) (BITS(0, 14) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_SHIFTCTL_SFS bit field */
 
 #define RTC_SHIFT_ADD1S_RESET ((uint32_t)0x00000000U) /*!< not add 1 second */
 #define RTC_SHIFT_ADD1S_SET   RTC_SHIFTCTL_A1S /*!< add one second to the clock */
@@ -414,7 +414,7 @@ typedef struct
 #define SSTS_SSC(regval) (BITS(0, 15) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_SSTS_SSC bit field */
 
 /* hrfc register value */
-#define HRFC_CMSK(regval)          (BITS(0, 8) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_HRFC_CMSK bit field */
+#define HRFC_CMSK(regval) (BITS(0, 8) & ((uint32_t)(regval) << 0)) /*!< write value to RTC_HRFC_CMSK bit field */
 
 #define RTC_CALIBRATION_WINDOW_32S ((uint32_t)0x00000000U) /*!< 2exp20 RTCCLK cycles, 32s if RTCCLK = 32768 Hz */
 #define RTC_CALIBRATION_WINDOW_16S RTC_HRFC_CWND16 /*!< 2exp19 RTCCLK cycles, 16s if RTCCLK = 32768 Hz */
@@ -447,14 +447,14 @@ typedef struct
     TAMP_FLT(      \
         3) /*!< detecting tamper event using level mode.8 consecutive valid level samples will make a effective tamper event  */
 
-#define TAMP_PRCH(regval)               (BITS(13, 14) & ((uint32_t)(regval) << 13)) /*!< write value to RTC_TAMP_PRCH bit field */
-#define RTC_PRCH_1C                     TAMP_PRCH(0) /*!< 1 RTC clock prechagre time before each sampling */
-#define RTC_PRCH_2C                     TAMP_PRCH(1) /*!< 2 RTC clock prechagre time before each sampling  */
-#define RTC_PRCH_4C                     TAMP_PRCH(2) /*!< 4 RTC clock prechagre time before each sampling */
-#define RTC_PRCH_8C                     TAMP_PRCH(3) /*!< 8 RTC clock prechagre time before each sampling */
+#define TAMP_PRCH(regval) (BITS(13, 14) & ((uint32_t)(regval) << 13)) /*!< write value to RTC_TAMP_PRCH bit field */
+#define RTC_PRCH_1C       TAMP_PRCH(0) /*!< 1 RTC clock prechagre time before each sampling */
+#define RTC_PRCH_2C       TAMP_PRCH(1) /*!< 2 RTC clock prechagre time before each sampling  */
+#define RTC_PRCH_4C       TAMP_PRCH(2) /*!< 4 RTC clock prechagre time before each sampling */
+#define RTC_PRCH_8C       TAMP_PRCH(3) /*!< 8 RTC clock prechagre time before each sampling */
 
-#define RTC_TAMPER0                     RTC_TAMP_TP0EN /*!< tamper 0 detection enable */
-#define RTC_TAMPER1                     RTC_TAMP_TP1EN /*!< tamper 1 detection enable */
+#define RTC_TAMPER0       RTC_TAMP_TP0EN /*!< tamper 0 detection enable */
+#define RTC_TAMPER1       RTC_TAMP_TP1EN /*!< tamper 1 detection enable */
 
 #define RTC_TAMPER_TRIGGER_EDGE_RISING  ((uint32_t)0x00000000U) /*!< tamper detection is in rising edge mode */
 #define RTC_TAMPER_TRIGGER_EDGE_FALLING RTC_TAMP_TP0EG /*!< tamper detection is in falling edge mode */
@@ -497,7 +497,7 @@ typedef struct
     ALRMXSS_MASKSSC(12) /*!< mask RTC_ALRMXSS_SSC[14:12], and RTC_ALRMXSS_SSC[11:0] is to be compared */
 #define RTC_MASKSSC_13_14 \
     ALRMXSS_MASKSSC(13) /*!< mask RTC_ALRMXSS_SSC[14:13], and RTC_ALRMXSS_SSC[12:0] is to be compared */
-#define RTC_MASKSSC_14   ALRMXSS_MASKSSC(14) /*!< mask RTC_ALRMXSS_SSC[14], and RTC_ALRMXSS_SSC[13:0] is to be compared */
+#define RTC_MASKSSC_14 ALRMXSS_MASKSSC(14) /*!< mask RTC_ALRMXSS_SSC[14], and RTC_ALRMXSS_SSC[13:0] is to be compared */
 #define RTC_MASKSSC_NONE ALRMXSS_MASKSSC(15) /*!< mask none, and RTC_ALRMXSS_SSC[14:0] is to be compared */
 
 /* RTC interrupt source */

@@ -313,8 +313,8 @@ typedef enum
 
 /* USART CK length */
 #define CTL1_CLEN(regval) (BIT(8) & ((uint32_t)(regval) << 8))
-#define USART_CLEN_NONE   CTL1_CLEN(0) /*!< there are 7 CK pulses for an 8 bit frame and 8 CK pulses for a 9 bit frame */
-#define USART_CLEN_EN     CTL1_CLEN(1) /*!< there are 8 CK pulses for an 8 bit frame and 9 CK pulses for a 9 bit frame */
+#define USART_CLEN_NONE CTL1_CLEN(0) /*!< there are 7 CK pulses for an 8 bit frame and 8 CK pulses for a 9 bit frame */
+#define USART_CLEN_EN   CTL1_CLEN(1) /*!< there are 8 CK pulses for an 8 bit frame and 9 CK pulses for a 9 bit frame */
 
 /* USART clock phase */
 #define CTL1_CPH(regval) (BIT(9) & ((uint32_t)(regval) << 9))

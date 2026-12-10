@@ -1178,8 +1178,8 @@ typedef struct
             (1UL /*<< CoreDebug_DAUTHCTRL_SPIDENSEL_Pos*/) /*!< \deprecated CoreDebug DAUTHCTRL: SPIDENSEL Mask */
 
 /* Debug Security Control and Status Register Definitions */
-#        define CoreDebug_DSCSR_CDS_Pos    16U /*!< \deprecated CoreDebug DSCSR: CDS Position */
-#        define CoreDebug_DSCSR_CDS_Msk    (1UL << CoreDebug_DSCSR_CDS_Pos) /*!< \deprecated CoreDebug DSCSR: CDS Mask */
+#        define CoreDebug_DSCSR_CDS_Pos 16U /*!< \deprecated CoreDebug DSCSR: CDS Position */
+#        define CoreDebug_DSCSR_CDS_Msk (1UL << CoreDebug_DSCSR_CDS_Pos) /*!< \deprecated CoreDebug DSCSR: CDS Mask */
 
 #        define CoreDebug_DSCSR_SBRSEL_Pos 1U /*!< \deprecated CoreDebug DSCSR: SBRSEL Position */
 #        define CoreDebug_DSCSR_SBRSEL_Msk \
@@ -1220,8 +1220,8 @@ typedef struct
 #        define DCB_DHCSR_S_RESTART_ST_Msk \
             (0x1UL << DCB_DHCSR_S_RESTART_ST_Pos) /*!< DCB DHCSR: Restart sticky status Mask */
 
-#        define DCB_DHCSR_S_RESET_ST_Pos  25U /*!< DCB DHCSR: Reset sticky status Position */
-#        define DCB_DHCSR_S_RESET_ST_Msk  (0x1UL << DCB_DHCSR_S_RESET_ST_Pos) /*!< DCB DHCSR: Reset sticky status Mask */
+#        define DCB_DHCSR_S_RESET_ST_Pos 25U /*!< DCB DHCSR: Reset sticky status Position */
+#        define DCB_DHCSR_S_RESET_ST_Msk (0x1UL << DCB_DHCSR_S_RESET_ST_Pos) /*!< DCB DHCSR: Reset sticky status Mask */
 
 #        define DCB_DHCSR_S_RETIRE_ST_Pos 24U /*!< DCB DHCSR: Retire sticky status Position */
 #        define DCB_DHCSR_S_RETIRE_ST_Msk \
@@ -1371,12 +1371,12 @@ typedef struct
 #        define DIB_DDEVARCH_ARCHITECT_Msk (0x7FFUL << DIB_DDEVARCH_ARCHITECT_Pos) /*!< DIB DDEVARCH: Architect Mask */
 
 #        define DIB_DDEVARCH_PRESENT_Pos   20U /*!< DIB DDEVARCH: DEVARCH Present Position */
-#        define DIB_DDEVARCH_PRESENT_Msk   (0x1FUL << DIB_DDEVARCH_PRESENT_Pos) /*!< DIB DDEVARCH: DEVARCH Present Mask */
+#        define DIB_DDEVARCH_PRESENT_Msk (0x1FUL << DIB_DDEVARCH_PRESENT_Pos) /*!< DIB DDEVARCH: DEVARCH Present Mask */
 
-#        define DIB_DDEVARCH_REVISION_Pos  16U /*!< DIB DDEVARCH: Revision Position */
-#        define DIB_DDEVARCH_REVISION_Msk  (0xFUL << DIB_DDEVARCH_REVISION_Pos) /*!< DIB DDEVARCH: Revision Mask */
+#        define DIB_DDEVARCH_REVISION_Pos 16U /*!< DIB DDEVARCH: Revision Position */
+#        define DIB_DDEVARCH_REVISION_Msk (0xFUL << DIB_DDEVARCH_REVISION_Pos) /*!< DIB DDEVARCH: Revision Mask */
 
-#        define DIB_DDEVARCH_ARCHVER_Pos   12U /*!< DIB DDEVARCH: Architecture Version Position */
+#        define DIB_DDEVARCH_ARCHVER_Pos  12U /*!< DIB DDEVARCH: Architecture Version Position */
 #        define DIB_DDEVARCH_ARCHVER_Msk \
             (0xFUL << DIB_DDEVARCH_ARCHVER_Pos) /*!< DIB DDEVARCH: Architecture Version Mask */
 

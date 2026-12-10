@@ -1428,17 +1428,17 @@ typedef struct
 } MemSysCtl_Type;
 
 /* MEMSYSCTL Memory System Control Register (MSCR) Register Definitions */
-#        define MEMSYSCTL_MSCR_CPWRDN_Pos     17U /*!< MEMSYSCTL MSCR: CPWRDN Position */
-#        define MEMSYSCTL_MSCR_CPWRDN_Msk     (0x1UL << MEMSYSCTL_MSCR_CPWRDN_Pos) /*!< MEMSYSCTL MSCR: CPWRDN Mask */
+#        define MEMSYSCTL_MSCR_CPWRDN_Pos   17U /*!< MEMSYSCTL MSCR: CPWRDN Position */
+#        define MEMSYSCTL_MSCR_CPWRDN_Msk   (0x1UL << MEMSYSCTL_MSCR_CPWRDN_Pos) /*!< MEMSYSCTL MSCR: CPWRDN Mask */
 
-#        define MEMSYSCTL_MSCR_DCCLEAN_Pos    16U /*!< MEMSYSCTL MSCR: DCCLEAN Position */
-#        define MEMSYSCTL_MSCR_DCCLEAN_Msk    (0x1UL << MEMSYSCTL_MSCR_DCCLEAN_Pos) /*!< MEMSYSCTL MSCR: DCCLEAN Mask */
+#        define MEMSYSCTL_MSCR_DCCLEAN_Pos  16U /*!< MEMSYSCTL MSCR: DCCLEAN Position */
+#        define MEMSYSCTL_MSCR_DCCLEAN_Msk  (0x1UL << MEMSYSCTL_MSCR_DCCLEAN_Pos) /*!< MEMSYSCTL MSCR: DCCLEAN Mask */
 
-#        define MEMSYSCTL_MSCR_ICACTIVE_Pos   13U /*!< MEMSYSCTL MSCR: ICACTIVE Position */
-#        define MEMSYSCTL_MSCR_ICACTIVE_Msk   (0x1UL << MEMSYSCTL_MSCR_ICACTIVE_Pos) /*!< MEMSYSCTL MSCR: ICACTIVE Mask */
+#        define MEMSYSCTL_MSCR_ICACTIVE_Pos 13U /*!< MEMSYSCTL MSCR: ICACTIVE Position */
+#        define MEMSYSCTL_MSCR_ICACTIVE_Msk (0x1UL << MEMSYSCTL_MSCR_ICACTIVE_Pos) /*!< MEMSYSCTL MSCR: ICACTIVE Mask */
 
-#        define MEMSYSCTL_MSCR_DCACTIVE_Pos   12U /*!< MEMSYSCTL MSCR: DCACTIVE Position */
-#        define MEMSYSCTL_MSCR_DCACTIVE_Msk   (0x1UL << MEMSYSCTL_MSCR_DCACTIVE_Pos) /*!< MEMSYSCTL MSCR: DCACTIVE Mask */
+#        define MEMSYSCTL_MSCR_DCACTIVE_Pos 12U /*!< MEMSYSCTL MSCR: DCACTIVE Position */
+#        define MEMSYSCTL_MSCR_DCACTIVE_Msk (0x1UL << MEMSYSCTL_MSCR_DCACTIVE_Pos) /*!< MEMSYSCTL MSCR: DCACTIVE Mask */
 
 #        define MEMSYSCTL_MSCR_EVECCFAULT_Pos 3U /*!< MEMSYSCTL MSCR: EVECCFAULT Position */
 #        define MEMSYSCTL_MSCR_EVECCFAULT_Msk \
@@ -2942,8 +2942,8 @@ typedef struct
 #            define PMU_TYPE_NUM_CNTS_Msk \
                 (0xFFUL /*<< PMU_TYPE_NUM_CNTS_Pos*/) /*!< PMU TYPE: Number of Counters Mask */
 
-#            define PMU_TYPE_SIZE_CNTS_Pos      8U /*!< PMU TYPE: Size of Counters Position */
-#            define PMU_TYPE_SIZE_CNTS_Msk      (0x3FUL << PMU_TYPE_SIZE_CNTS_Pos) /*!< PMU TYPE: Size of Counters Mask */
+#            define PMU_TYPE_SIZE_CNTS_Pos 8U /*!< PMU TYPE: Size of Counters Position */
+#            define PMU_TYPE_SIZE_CNTS_Msk (0x3FUL << PMU_TYPE_SIZE_CNTS_Pos) /*!< PMU TYPE: Size of Counters Mask */
 
 #            define PMU_TYPE_CYCCNT_PRESENT_Pos 14U /*!< PMU TYPE: Cycle Counter Present Position */
 #            define PMU_TYPE_CYCCNT_PRESENT_Msk \
@@ -3264,12 +3264,12 @@ typedef struct
 #        define FPU_FPCCR_THREAD_Msk    (1UL << FPU_FPCCR_THREAD_Pos) /*!< FPCCR: processor mode active bit Mask */
 
 #        define FPU_FPCCR_S_Pos         2U /*!< FPCCR: Security status of the FP context bit Position */
-#        define FPU_FPCCR_S_Msk         (1UL << FPU_FPCCR_S_Pos) /*!< FPCCR: Security status of the FP context bit Mask */
+#        define FPU_FPCCR_S_Msk      (1UL << FPU_FPCCR_S_Pos) /*!< FPCCR: Security status of the FP context bit Mask */
 
-#        define FPU_FPCCR_USER_Pos      1U /*!< FPCCR: privilege level bit Position */
-#        define FPU_FPCCR_USER_Msk      (1UL << FPU_FPCCR_USER_Pos) /*!< FPCCR: privilege level bit Mask */
+#        define FPU_FPCCR_USER_Pos   1U /*!< FPCCR: privilege level bit Position */
+#        define FPU_FPCCR_USER_Msk   (1UL << FPU_FPCCR_USER_Pos) /*!< FPCCR: privilege level bit Mask */
 
-#        define FPU_FPCCR_LSPACT_Pos    0U /*!< FPCCR: Lazy state preservation active bit Position */
+#        define FPU_FPCCR_LSPACT_Pos 0U /*!< FPCCR: Lazy state preservation active bit Position */
 #        define FPU_FPCCR_LSPACT_Msk \
             (1UL /*<< FPU_FPCCR_LSPACT_Pos*/) /*!< FPCCR: Lazy state preservation active bit Mask */
 
@@ -3544,8 +3544,8 @@ typedef struct
             (1UL /*<< CoreDebug_DAUTHCTRL_SPIDENSEL_Pos*/) /*!< \deprecated CoreDebug DAUTHCTRL: SPIDENSEL Mask */
 
 /* Debug Security Control and Status Register Definitions */
-#        define CoreDebug_DSCSR_CDS_Pos    16U /*!< \deprecated CoreDebug DSCSR: CDS Position */
-#        define CoreDebug_DSCSR_CDS_Msk    (1UL << CoreDebug_DSCSR_CDS_Pos) /*!< \deprecated CoreDebug DSCSR: CDS Mask */
+#        define CoreDebug_DSCSR_CDS_Pos 16U /*!< \deprecated CoreDebug DSCSR: CDS Position */
+#        define CoreDebug_DSCSR_CDS_Msk (1UL << CoreDebug_DSCSR_CDS_Pos) /*!< \deprecated CoreDebug DSCSR: CDS Mask */
 
 #        define CoreDebug_DSCSR_SBRSEL_Pos 1U /*!< \deprecated CoreDebug DSCSR: SBRSEL Position */
 #        define CoreDebug_DSCSR_SBRSEL_Msk \
@@ -3586,8 +3586,8 @@ typedef struct
 #        define DCB_DHCSR_S_RESTART_ST_Msk \
             (0x1UL << DCB_DHCSR_S_RESTART_ST_Pos) /*!< DCB DHCSR: Restart sticky status Mask */
 
-#        define DCB_DHCSR_S_RESET_ST_Pos  25U /*!< DCB DHCSR: Reset sticky status Position */
-#        define DCB_DHCSR_S_RESET_ST_Msk  (0x1UL << DCB_DHCSR_S_RESET_ST_Pos) /*!< DCB DHCSR: Reset sticky status Mask */
+#        define DCB_DHCSR_S_RESET_ST_Pos 25U /*!< DCB DHCSR: Reset sticky status Position */
+#        define DCB_DHCSR_S_RESET_ST_Msk (0x1UL << DCB_DHCSR_S_RESET_ST_Pos) /*!< DCB DHCSR: Reset sticky status Mask */
 
 #        define DCB_DHCSR_S_RETIRE_ST_Pos 24U /*!< DCB DHCSR: Retire sticky status Position */
 #        define DCB_DHCSR_S_RETIRE_ST_Msk \
@@ -3859,12 +3859,12 @@ typedef struct
 #        define DIB_DDEVARCH_ARCHITECT_Msk (0x7FFUL << DIB_DDEVARCH_ARCHITECT_Pos) /*!< DIB DDEVARCH: Architect Mask */
 
 #        define DIB_DDEVARCH_PRESENT_Pos   20U /*!< DIB DDEVARCH: DEVARCH Present Position */
-#        define DIB_DDEVARCH_PRESENT_Msk   (0x1FUL << DIB_DDEVARCH_PRESENT_Pos) /*!< DIB DDEVARCH: DEVARCH Present Mask */
+#        define DIB_DDEVARCH_PRESENT_Msk (0x1FUL << DIB_DDEVARCH_PRESENT_Pos) /*!< DIB DDEVARCH: DEVARCH Present Mask */
 
-#        define DIB_DDEVARCH_REVISION_Pos  16U /*!< DIB DDEVARCH: Revision Position */
-#        define DIB_DDEVARCH_REVISION_Msk  (0xFUL << DIB_DDEVARCH_REVISION_Pos) /*!< DIB DDEVARCH: Revision Mask */
+#        define DIB_DDEVARCH_REVISION_Pos 16U /*!< DIB DDEVARCH: Revision Position */
+#        define DIB_DDEVARCH_REVISION_Msk (0xFUL << DIB_DDEVARCH_REVISION_Pos) /*!< DIB DDEVARCH: Revision Mask */
 
-#        define DIB_DDEVARCH_ARCHVER_Pos   12U /*!< DIB DDEVARCH: Architecture Version Position */
+#        define DIB_DDEVARCH_ARCHVER_Pos  12U /*!< DIB DDEVARCH: Architecture Version Position */
 #        define DIB_DDEVARCH_ARCHVER_Msk \
             (0xFUL << DIB_DDEVARCH_ARCHVER_Pos) /*!< DIB DDEVARCH: Architecture Version Mask */
 
@@ -4694,10 +4694,10 @@ __STATIC_INLINE uint32_t TZ_NVIC_GetPriority_NS(IRQn_Type IRQn)
   \note    Architectural PMU events can be found in pmu_armv8.h
 */
 
-#            define ARMCM85_PMU_ECC_ERR             0xC000 /*!< One or more Error Correcting Code (ECC) errors detected */
-#            define ARMCM85_PMU_ECC_ERR_MBIT        0xC001 /*!< One or more multi-bit ECC errors detected */
-#            define ARMCM85_PMU_ECC_ERR_DCACHE      0xC010 /*!< One or more ECC errors in the data cache */
-#            define ARMCM85_PMU_ECC_ERR_ICACHE      0xC011 /*!< One or more ECC errors in the instruction cache */
+#            define ARMCM85_PMU_ECC_ERR        0xC000 /*!< One or more Error Correcting Code (ECC) errors detected */
+#            define ARMCM85_PMU_ECC_ERR_MBIT   0xC001 /*!< One or more multi-bit ECC errors detected */
+#            define ARMCM85_PMU_ECC_ERR_DCACHE 0xC010 /*!< One or more ECC errors in the data cache */
+#            define ARMCM85_PMU_ECC_ERR_ICACHE 0xC011 /*!< One or more ECC errors in the instruction cache */
 #            define ARMCM85_PMU_ECC_ERR_MBIT_DCACHE 0xC012 /*!< One or more multi-bit ECC errors in the data cache */
 #            define ARMCM85_PMU_ECC_ERR_MBIT_ICACHE \
                 0xC013 /*!< One or more multi-bit ECC errors in the instruction cache */

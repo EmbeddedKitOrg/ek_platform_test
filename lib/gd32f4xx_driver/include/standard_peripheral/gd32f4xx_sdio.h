@@ -191,16 +191,16 @@ OF SUCH DAMAGE.
 #define SDIO_FLAG_CMDRUN   BIT(11) /*!< command transmission in progress flag */
 #define SDIO_FLAG_TXRUN    BIT(12) /*!< data transmission in progress flag */
 #define SDIO_FLAG_RXRUN    BIT(13) /*!< data reception in progress flag */
-#define SDIO_FLAG_TFH      BIT(14) /*!< transmit FIFO is half empty flag: at least 8 words can be written into the FIFO */
-#define SDIO_FLAG_RFH      BIT(15) /*!< receive FIFO is half full flag: at least 8 words can be read in the FIFO */
-#define SDIO_FLAG_TFF      BIT(16) /*!< transmit FIFO is full flag */
-#define SDIO_FLAG_RFF      BIT(17) /*!< receive FIFO is full flag */
-#define SDIO_FLAG_TFE      BIT(18) /*!< transmit FIFO is empty flag */
-#define SDIO_FLAG_RFE      BIT(19) /*!< receive FIFO is empty flag */
-#define SDIO_FLAG_TXDTVAL  BIT(20) /*!< data is valid in transmit FIFO flag */
-#define SDIO_FLAG_RXDTVAL  BIT(21) /*!< data is valid in receive FIFO flag */
-#define SDIO_FLAG_SDIOINT  BIT(22) /*!< SD I/O interrupt received flag */
-#define SDIO_FLAG_ATAEND   BIT(23) /*!< CE-ATA command completion signal received (only for CMD61) flag */
+#define SDIO_FLAG_TFH BIT(14) /*!< transmit FIFO is half empty flag: at least 8 words can be written into the FIFO */
+#define SDIO_FLAG_RFH BIT(15) /*!< receive FIFO is half full flag: at least 8 words can be read in the FIFO */
+#define SDIO_FLAG_TFF BIT(16) /*!< transmit FIFO is full flag */
+#define SDIO_FLAG_RFF BIT(17) /*!< receive FIFO is full flag */
+#define SDIO_FLAG_TFE BIT(18) /*!< transmit FIFO is empty flag */
+#define SDIO_FLAG_RFE BIT(19) /*!< receive FIFO is empty flag */
+#define SDIO_FLAG_TXDTVAL BIT(20) /*!< data is valid in transmit FIFO flag */
+#define SDIO_FLAG_RXDTVAL BIT(21) /*!< data is valid in receive FIFO flag */
+#define SDIO_FLAG_SDIOINT BIT(22) /*!< SD I/O interrupt received flag */
+#define SDIO_FLAG_ATAEND  BIT(23) /*!< CE-ATA command completion signal received (only for CMD61) flag */
 
 /* SDIO interrupt enable or disable */
 #define SDIO_INT_CCRCERR  BIT(0) /*!< SDIO CCRCERR interrupt */
@@ -266,7 +266,7 @@ OF SUCH DAMAGE.
 #define SDIO_BUSMODE_8BIT      CLKCTL_BUSMODE(2) /*!< 8-bit SDIO card bus mode */
 
 /* SDIO_CLK clock edge selection */
-#define SDIO_SDIOCLKEDGE_RISING  (uint32_t)0x00000000U /*!< select the rising edge of the SDIOCLK to generate SDIO_CLK */
+#define SDIO_SDIOCLKEDGE_RISING (uint32_t)0x00000000U /*!< select the rising edge of the SDIOCLK to generate SDIO_CLK */
 #define SDIO_SDIOCLKEDGE_FALLING SDIO_CLKCTL_CLKEDGE /*!< select the falling edge of the SDIOCLK to generate SDIO_CLK */
 
 /* clock bypass enable or disable */

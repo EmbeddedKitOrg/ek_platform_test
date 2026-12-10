@@ -293,8 +293,7 @@ typedef enum
 {
     DISABLE = 0,
     ENABLE = !DISABLE
-} EventStatus,
-    ControlStatus;
+} EventStatus, ControlStatus;
 typedef enum
 {
     RESET = 0,

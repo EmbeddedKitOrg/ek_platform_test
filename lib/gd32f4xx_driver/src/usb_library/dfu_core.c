@@ -60,11 +60,11 @@ static void dfu_abort(usb_dev *udev, usb_req *req);
 
 static void string_to_unicode(uint8_t *str, uint16_t *pbuf);
 
-static void (*dfu_request_process[])(usb_dev *udev, usb_req *req) = {
-    [DFU_DETACH] = dfu_detach,       [DFU_DNLOAD] = dfu_dnload,       [DFU_UPLOAD] = dfu_upload,
-    [DFU_GETSTATUS] = dfu_getstatus, [DFU_CLRSTATUS] = dfu_clrstatus, [DFU_GETSTATE] = dfu_getstate,
-    [DFU_ABORT] = dfu_abort
-};
+static void (*dfu_request_process[])(usb_dev *udev,
+                                     usb_req *req) = { [DFU_DETACH] = dfu_detach,       [DFU_DNLOAD] = dfu_dnload,
+                                                       [DFU_UPLOAD] = dfu_upload,       [DFU_GETSTATUS] = dfu_getstatus,
+                                                       [DFU_CLRSTATUS] = dfu_clrstatus, [DFU_GETSTATE] = dfu_getstate,
+                                                       [DFU_ABORT] = dfu_abort };
 
 /* note:it should use the c99 standard when compiling the below codes */
 /* USB standard device descriptor */

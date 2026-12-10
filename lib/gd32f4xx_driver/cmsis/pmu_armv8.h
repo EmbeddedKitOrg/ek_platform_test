@@ -187,8 +187,8 @@
 #    define ARM_PMU_MVE_VREDUCE_INT_RETIRED \
         0x02A8 /*!< MVE integer vector reduction instruction architecturally executed */
 #    define ARM_PMU_MVE_VREDUCE_INT_SPEC 0x02A9 /*!< MVE integer vector reduction instruction speculatively executed */
-#    define ARM_PMU_MVE_PRED             0x02B8 /*!< Cycles where one or more predicated beats architecturally executed */
-#    define ARM_PMU_MVE_STALL            0x02CC /*!< Stall cycles caused by an MVE instruction */
+#    define ARM_PMU_MVE_PRED  0x02B8 /*!< Cycles where one or more predicated beats architecturally executed */
+#    define ARM_PMU_MVE_STALL 0x02CC /*!< Stall cycles caused by an MVE instruction */
 #    define ARM_PMU_MVE_STALL_RESOURCE \
         0x02CD /*!< Stall cycles caused by an MVE instruction because of resource conflicts */
 #    define ARM_PMU_MVE_STALL_RESOURCE_MEM \

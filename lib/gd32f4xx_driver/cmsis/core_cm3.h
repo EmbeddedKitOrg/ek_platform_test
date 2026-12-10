@@ -1256,8 +1256,8 @@ typedef struct
 } CoreDebug_Type;
 
 /* Debug Halting Control and Status Register Definitions */
-#        define CoreDebug_DHCSR_DBGKEY_Pos     16U /*!< CoreDebug DHCSR: DBGKEY Position */
-#        define CoreDebug_DHCSR_DBGKEY_Msk     (0xFFFFUL << CoreDebug_DHCSR_DBGKEY_Pos) /*!< CoreDebug DHCSR: DBGKEY Mask */
+#        define CoreDebug_DHCSR_DBGKEY_Pos 16U /*!< CoreDebug DHCSR: DBGKEY Position */
+#        define CoreDebug_DHCSR_DBGKEY_Msk (0xFFFFUL << CoreDebug_DHCSR_DBGKEY_Pos) /*!< CoreDebug DHCSR: DBGKEY Mask */
 
 #        define CoreDebug_DHCSR_S_RESET_ST_Pos 25U /*!< CoreDebug DHCSR: S_RESET_ST Position */
 #        define CoreDebug_DHCSR_S_RESET_ST_Msk \

@@ -86,13 +86,13 @@ OF SUCH DAMAGE.
 #    define PHY_REG_BSR 1U /*!< tranceiver basic status register */
 
 /* PHY basic control register */
-#    define PHY_RESET                   ((uint16_t)0x8000) /*!< PHY reset */
-#    define PHY_LOOPBACK                ((uint16_t)0x4000) /*!< enable phy loop-back mode */
-#    define PHY_FULLDUPLEX_100M         ((uint16_t)0x2100) /*!< configure speed to 100 Mbit/s and the full-duplex mode */
-#    define PHY_HALFDUPLEX_100M         ((uint16_t)0x2000) /*!< configure speed to 100 Mbit/s and the half-duplex mode */
-#    define PHY_FULLDUPLEX_10M          ((uint16_t)0x0100) /*!< configure speed to 10 Mbit/s and the full-duplex mode */
-#    define PHY_HALFDUPLEX_10M          ((uint16_t)0x0000) /*!< configure speed to 10 Mbit/s and the half-duplex mode */
-#    define PHY_AUTONEGOTIATION         ((uint16_t)0x1000) /*!< enable auto-negotiation function */
+#    define PHY_RESET           ((uint16_t)0x8000) /*!< PHY reset */
+#    define PHY_LOOPBACK        ((uint16_t)0x4000) /*!< enable phy loop-back mode */
+#    define PHY_FULLDUPLEX_100M ((uint16_t)0x2100) /*!< configure speed to 100 Mbit/s and the full-duplex mode */
+#    define PHY_HALFDUPLEX_100M ((uint16_t)0x2000) /*!< configure speed to 100 Mbit/s and the half-duplex mode */
+#    define PHY_FULLDUPLEX_10M  ((uint16_t)0x0100) /*!< configure speed to 10 Mbit/s and the full-duplex mode */
+#    define PHY_HALFDUPLEX_10M  ((uint16_t)0x0000) /*!< configure speed to 10 Mbit/s and the half-duplex mode */
+#    define PHY_AUTONEGOTIATION ((uint16_t)0x1000) /*!< enable auto-negotiation function */
 #    define PHY_RESTART_AUTONEGOTIATION ((uint16_t)0x0200) /*!< restart auto-negotiation function */
 #    define PHY_POWERDOWN               ((uint16_t)0x0800) /*!< enable the power down mode */
 #    define PHY_ISOLATE                 ((uint16_t)0x0400) /*!< isolate PHY from MII */
@@ -983,8 +983,8 @@ typedef enum
 {
     ENET_MSC_PRESET_NONE = 0U, /*!< do not preset MSC counter */
     ENET_MSC_PRESET_HALF = ENET_MSC_CTL_PMC, /*!< preset all MSC counters to almost-half(0x7FFF FFF0) value */
-    ENET_MSC_PRESET_FULL =
-        ENET_MSC_CTL_PMC | ENET_MSC_CTL_AFHPM /*!< preset all MSC counters to almost-full(0xFFFF FFF0) value */
+    ENET_MSC_PRESET_FULL = ENET_MSC_CTL_PMC |
+        ENET_MSC_CTL_AFHPM /*!< preset all MSC counters to almost-full(0xFFFF FFF0) value */
 } enet_msc_preset_enum;
 
 typedef enum
@@ -1174,8 +1174,8 @@ typedef struct
 #define ENET_UNICAST_FILTER_EITHER \
     (ENET_MAC_FRMF_HUF |           \
      ENET_MAC_FRMF_HPFLT) /*!< pass unicast frames that match either the perfect or the hash filtering */
-#define ENET_UNICAST_FILTER_HASH      ENET_MAC_FRMF_HUF /*!< pass unicast frames that match the hash filtering */
-#define ENET_UNICAST_FILTER_PERFECT   ((uint32_t)0x00000000U) /*!< pass unicast frames that match the perfect filtering */
+#define ENET_UNICAST_FILTER_HASH    ENET_MAC_FRMF_HUF /*!< pass unicast frames that match the hash filtering */
+#define ENET_UNICAST_FILTER_PERFECT ((uint32_t)0x00000000U) /*!< pass unicast frames that match the perfect filtering */
 #define ENET_UNICAST_FILTER_HASH_MODE ENET_MAC_FRMF_HUF /*!< HASH unicast filter function */
 
 /* mac_phy_ctl register value */
@@ -1218,7 +1218,7 @@ typedef struct
 #define ENET_RX_FLOWCONTROL_ENABLE \
     ENET_MAC_FCTL_RFCEN /*!< enable decoding function for the received pause frame and process it */
 #define ENET_RX_FLOWCONTROL_DISABLE ((uint32_t)0x00000000U) /*!< decode function for pause frame is disabled */
-#define ENET_RX_FLOWCONTROL         ENET_MAC_FCTL_RFCEN /*!< decoding function for the received pause frame and process it */
+#define ENET_RX_FLOWCONTROL ENET_MAC_FCTL_RFCEN /*!< decoding function for the received pause frame and process it */
 
 #define ENET_TX_FLOWCONTROL_ENABLE  ENET_MAC_FCTL_TFCEN /*!< enable the flow control operation in the MAC */
 #define ENET_TX_FLOWCONTROL_DISABLE ((uint32_t)0x00000000U) /*!< disable the flow control operation in the MAC */
@@ -1318,9 +1318,9 @@ typedef struct
 #define ENET_MSC_COUNTERS_FREEZE       ENET_MSC_CTL_MCFZ /*!< MSC counter freeze */
 
 /* ptp_tsctl register value */
-#define ENET_RXTX_TIMESTAMP                  ENET_PTP_TSCTL_TMSEN /*!< enable timestamp function for transmit and receive frames */
-#define ENET_PTP_TIMESTAMP_INT               ENET_PTP_TSCTL_TMSITEN /*!< timestamp interrupt trigger enable */
-#define ENET_ALL_RX_TIMESTAMP                ENET_PTP_TSCTL_ARFSEN /*!< all received frames are taken snapshot */
+#define ENET_RXTX_TIMESTAMP    ENET_PTP_TSCTL_TMSEN /*!< enable timestamp function for transmit and receive frames */
+#define ENET_PTP_TIMESTAMP_INT ENET_PTP_TSCTL_TMSITEN /*!< timestamp interrupt trigger enable */
+#define ENET_ALL_RX_TIMESTAMP  ENET_PTP_TSCTL_ARFSEN /*!< all received frames are taken snapshot */
 #define ENET_NONTYPE_FRAME_SNAPSHOT          ENET_PTP_TSCTL_ESEN /*!< take snapshot when received non type frame */
 #define ENET_IPV6_FRAME_SNAPSHOT             ENET_PTP_TSCTL_IP6SEN /*!< take snapshot for IPv6 frame */
 #define ENET_IPV4_FRAME_SNAPSHOT             ENET_PTP_TSCTL_IP4SEN /*!< take snapshot for IPv4 frame */
@@ -1451,7 +1451,7 @@ typedef struct
 #define ENET_ERROR_DESC_ACCESS     BIT(25) /*!< error during descriptor or buffer access */
 
 /* dma_ctl register value */
-#define DMA_CTL_RTHC(regval)       (BITS(3, 4) & ((uint32_t)(regval) << 3)) /*!< write value to ENET_DMA_CTL_RTHC bit field */
+#define DMA_CTL_RTHC(regval) (BITS(3, 4) & ((uint32_t)(regval) << 3)) /*!< write value to ENET_DMA_CTL_RTHC bit field */
 #define ENET_RX_THRESHOLD_64BYTES  DMA_CTL_RTHC(0) /*!< threshold level is 64 Bytes */
 #define ENET_RX_THRESHOLD_32BYTES  DMA_CTL_RTHC(1) /*!< threshold level is 32 Bytes */
 #define ENET_RX_THRESHOLD_96BYTES  DMA_CTL_RTHC(2) /*!< threshold level is 96 Bytes */
@@ -1509,10 +1509,10 @@ typedef struct
     (BITS(0, 7) & ((uint32_t)(regval) << 0)) /*!< write value to ENET_DMA_RSWDC_WDCFRS bit field */
 
 /* dma tx descriptor tdes0 register value */
-#define TDES0_CONT(regval)       (BITS(3, 6) & ((uint32_t)(regval) << 3)) /*!< write value to ENET DMA TDES0 CONT bit field */
-#define GET_TDES0_COCNT(regval)  GET_BITS((regval), 3, 6) /*!< get value of ENET DMA TDES0 CONT bit field */
+#define TDES0_CONT(regval) (BITS(3, 6) & ((uint32_t)(regval) << 3)) /*!< write value to ENET DMA TDES0 CONT bit field */
+#define GET_TDES0_COCNT(regval) GET_BITS((regval), 3, 6) /*!< get value of ENET DMA TDES0 CONT bit field */
 
-#define TDES0_CM(regval)         (BITS(22, 23) & ((uint32_t)(regval) << 22)) /*!< write value to ENET DMA TDES0 CM bit field */
+#define TDES0_CM(regval) (BITS(22, 23) & ((uint32_t)(regval) << 22)) /*!< write value to ENET DMA TDES0 CM bit field */
 #define ENET_CHECKSUM_DISABLE    TDES0_CM(0) /*!< checksum insertion disabled */
 #define ENET_CHECKSUM_IPV4HEADER TDES0_CM(1) /*!< only IP header checksum calculation and insertion are enabled */
 #define ENET_CHECKSUM_TCPUDPICMP_SEGMENT \

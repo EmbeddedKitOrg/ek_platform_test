@@ -313,7 +313,7 @@ typedef struct
 #define DMA_FLOW_CONTROLLER_PERI ((uint32_t)0x00000001U) /*!< peripheral is the flow controler */
 
 /* peripheral increasing mode */
-#define DMA_PERIPH_INCREASE_ENABLE  ((uint32_t)0x00000000U) /*!< next address of peripheral is increasing address mode */
+#define DMA_PERIPH_INCREASE_ENABLE ((uint32_t)0x00000000U) /*!< next address of peripheral is increasing address mode */
 #define DMA_PERIPH_INCREASE_DISABLE ((uint32_t)0x00000001U) /*!< next address of peripheral is fixed address mode */
 #define DMA_PERIPH_INCREASE_FIX     ((uint32_t)0x00000002U) /*!< next address of peripheral is increasing fixed */
 

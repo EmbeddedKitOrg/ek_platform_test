@@ -1658,12 +1658,12 @@ typedef struct
 #        define FPU_FPCCR_THREAD_Msk    (1UL << FPU_FPCCR_THREAD_Pos) /*!< FPCCR: processor mode active bit Mask */
 
 #        define FPU_FPCCR_S_Pos         2U /*!< FPCCR: Security status of the FP context bit Position */
-#        define FPU_FPCCR_S_Msk         (1UL << FPU_FPCCR_S_Pos) /*!< FPCCR: Security status of the FP context bit Mask */
+#        define FPU_FPCCR_S_Msk      (1UL << FPU_FPCCR_S_Pos) /*!< FPCCR: Security status of the FP context bit Mask */
 
-#        define FPU_FPCCR_USER_Pos      1U /*!< FPCCR: privilege level bit Position */
-#        define FPU_FPCCR_USER_Msk      (1UL << FPU_FPCCR_USER_Pos) /*!< FPCCR: privilege level bit Mask */
+#        define FPU_FPCCR_USER_Pos   1U /*!< FPCCR: privilege level bit Position */
+#        define FPU_FPCCR_USER_Msk   (1UL << FPU_FPCCR_USER_Pos) /*!< FPCCR: privilege level bit Mask */
 
-#        define FPU_FPCCR_LSPACT_Pos    0U /*!< FPCCR: Lazy state preservation active bit Position */
+#        define FPU_FPCCR_LSPACT_Pos 0U /*!< FPCCR: Lazy state preservation active bit Position */
 #        define FPU_FPCCR_LSPACT_Msk \
             (1UL /*<< FPU_FPCCR_LSPACT_Pos*/) /*!< FPCCR: Lazy state preservation active bit Mask */
 
@@ -1693,11 +1693,11 @@ typedef struct
 #        define FPU_MVFR0_Short_vectors_Msk \
             (0xFUL << FPU_MVFR0_Short_vectors_Pos) /*!< MVFR0: Short vectors bits Mask */
 
-#        define FPU_MVFR0_Square_root_Pos       20U /*!< MVFR0: Square root bits Position */
-#        define FPU_MVFR0_Square_root_Msk       (0xFUL << FPU_MVFR0_Square_root_Pos) /*!< MVFR0: Square root bits Mask */
+#        define FPU_MVFR0_Square_root_Pos 20U /*!< MVFR0: Square root bits Position */
+#        define FPU_MVFR0_Square_root_Msk (0xFUL << FPU_MVFR0_Square_root_Pos) /*!< MVFR0: Square root bits Mask */
 
-#        define FPU_MVFR0_Divide_Pos            16U /*!< MVFR0: Divide bits Position */
-#        define FPU_MVFR0_Divide_Msk            (0xFUL << FPU_MVFR0_Divide_Pos) /*!< MVFR0: Divide bits Mask */
+#        define FPU_MVFR0_Divide_Pos      16U /*!< MVFR0: Divide bits Position */
+#        define FPU_MVFR0_Divide_Msk      (0xFUL << FPU_MVFR0_Divide_Pos) /*!< MVFR0: Divide bits Mask */
 
 #        define FPU_MVFR0_FP_excep_trapping_Pos 12U /*!< MVFR0: FP exception trapping bits Position */
 #        define FPU_MVFR0_FP_excep_trapping_Msk \
@@ -1889,8 +1889,8 @@ typedef struct
             (1UL /*<< CoreDebug_DAUTHCTRL_SPIDENSEL_Pos*/) /*!< \deprecated CoreDebug DAUTHCTRL: SPIDENSEL Mask */
 
 /* Debug Security Control and Status Register Definitions */
-#        define CoreDebug_DSCSR_CDS_Pos    16U /*!< \deprecated CoreDebug DSCSR: CDS Position */
-#        define CoreDebug_DSCSR_CDS_Msk    (1UL << CoreDebug_DSCSR_CDS_Pos) /*!< \deprecated CoreDebug DSCSR: CDS Mask */
+#        define CoreDebug_DSCSR_CDS_Pos 16U /*!< \deprecated CoreDebug DSCSR: CDS Position */
+#        define CoreDebug_DSCSR_CDS_Msk (1UL << CoreDebug_DSCSR_CDS_Pos) /*!< \deprecated CoreDebug DSCSR: CDS Mask */
 
 #        define CoreDebug_DSCSR_SBRSEL_Pos 1U /*!< \deprecated CoreDebug DSCSR: SBRSEL Position */
 #        define CoreDebug_DSCSR_SBRSEL_Msk \
@@ -1931,27 +1931,27 @@ typedef struct
 #        define DCB_DHCSR_S_RESTART_ST_Msk \
             (0x1UL << DCB_DHCSR_S_RESTART_ST_Pos) /*!< DCB DHCSR: Restart sticky status Mask */
 
-#        define DCB_DHCSR_S_RESET_ST_Pos  25U /*!< DCB DHCSR: Reset sticky status Position */
-#        define DCB_DHCSR_S_RESET_ST_Msk  (0x1UL << DCB_DHCSR_S_RESET_ST_Pos) /*!< DCB DHCSR: Reset sticky status Mask */
+#        define DCB_DHCSR_S_RESET_ST_Pos 25U /*!< DCB DHCSR: Reset sticky status Position */
+#        define DCB_DHCSR_S_RESET_ST_Msk (0x1UL << DCB_DHCSR_S_RESET_ST_Pos) /*!< DCB DHCSR: Reset sticky status Mask */
 
 #        define DCB_DHCSR_S_RETIRE_ST_Pos 24U /*!< DCB DHCSR: Retire sticky status Position */
 #        define DCB_DHCSR_S_RETIRE_ST_Msk \
             (0x1UL << DCB_DHCSR_S_RETIRE_ST_Pos) /*!< DCB DHCSR: Retire sticky status Mask */
 
-#        define DCB_DHCSR_S_SDE_Pos       20U /*!< DCB DHCSR: Secure debug enabled Position */
-#        define DCB_DHCSR_S_SDE_Msk       (0x1UL << DCB_DHCSR_S_SDE_Pos) /*!< DCB DHCSR: Secure debug enabled Mask */
+#        define DCB_DHCSR_S_SDE_Pos    20U /*!< DCB DHCSR: Secure debug enabled Position */
+#        define DCB_DHCSR_S_SDE_Msk    (0x1UL << DCB_DHCSR_S_SDE_Pos) /*!< DCB DHCSR: Secure debug enabled Mask */
 
-#        define DCB_DHCSR_S_LOCKUP_Pos    19U /*!< DCB DHCSR: Lockup status Position */
-#        define DCB_DHCSR_S_LOCKUP_Msk    (0x1UL << DCB_DHCSR_S_LOCKUP_Pos) /*!< DCB DHCSR: Lockup status Mask */
+#        define DCB_DHCSR_S_LOCKUP_Pos 19U /*!< DCB DHCSR: Lockup status Position */
+#        define DCB_DHCSR_S_LOCKUP_Msk (0x1UL << DCB_DHCSR_S_LOCKUP_Pos) /*!< DCB DHCSR: Lockup status Mask */
 
-#        define DCB_DHCSR_S_SLEEP_Pos     18U /*!< DCB DHCSR: Sleeping status Position */
-#        define DCB_DHCSR_S_SLEEP_Msk     (0x1UL << DCB_DHCSR_S_SLEEP_Pos) /*!< DCB DHCSR: Sleeping status Mask */
+#        define DCB_DHCSR_S_SLEEP_Pos  18U /*!< DCB DHCSR: Sleeping status Position */
+#        define DCB_DHCSR_S_SLEEP_Msk  (0x1UL << DCB_DHCSR_S_SLEEP_Pos) /*!< DCB DHCSR: Sleeping status Mask */
 
-#        define DCB_DHCSR_S_HALT_Pos      17U /*!< DCB DHCSR: Halted status Position */
-#        define DCB_DHCSR_S_HALT_Msk      (0x1UL << DCB_DHCSR_S_HALT_Pos) /*!< DCB DHCSR: Halted status Mask */
+#        define DCB_DHCSR_S_HALT_Pos   17U /*!< DCB DHCSR: Halted status Position */
+#        define DCB_DHCSR_S_HALT_Msk   (0x1UL << DCB_DHCSR_S_HALT_Pos) /*!< DCB DHCSR: Halted status Mask */
 
-#        define DCB_DHCSR_S_REGRDY_Pos    16U /*!< DCB DHCSR: Register ready status Position */
-#        define DCB_DHCSR_S_REGRDY_Msk    (0x1UL << DCB_DHCSR_S_REGRDY_Pos) /*!< DCB DHCSR: Register ready status Mask */
+#        define DCB_DHCSR_S_REGRDY_Pos 16U /*!< DCB DHCSR: Register ready status Position */
+#        define DCB_DHCSR_S_REGRDY_Msk (0x1UL << DCB_DHCSR_S_REGRDY_Pos) /*!< DCB DHCSR: Register ready status Mask */
 
 #        define DCB_DHCSR_C_SNAPSTALL_Pos 5U /*!< DCB DHCSR: Snap stall control Position */
 #        define DCB_DHCSR_C_SNAPSTALL_Msk \
@@ -2136,12 +2136,12 @@ typedef struct
 #        define DIB_DDEVARCH_ARCHITECT_Msk (0x7FFUL << DIB_DDEVARCH_ARCHITECT_Pos) /*!< DIB DDEVARCH: Architect Mask */
 
 #        define DIB_DDEVARCH_PRESENT_Pos   20U /*!< DIB DDEVARCH: DEVARCH Present Position */
-#        define DIB_DDEVARCH_PRESENT_Msk   (0x1FUL << DIB_DDEVARCH_PRESENT_Pos) /*!< DIB DDEVARCH: DEVARCH Present Mask */
+#        define DIB_DDEVARCH_PRESENT_Msk (0x1FUL << DIB_DDEVARCH_PRESENT_Pos) /*!< DIB DDEVARCH: DEVARCH Present Mask */
 
-#        define DIB_DDEVARCH_REVISION_Pos  16U /*!< DIB DDEVARCH: Revision Position */
-#        define DIB_DDEVARCH_REVISION_Msk  (0xFUL << DIB_DDEVARCH_REVISION_Pos) /*!< DIB DDEVARCH: Revision Mask */
+#        define DIB_DDEVARCH_REVISION_Pos 16U /*!< DIB DDEVARCH: Revision Position */
+#        define DIB_DDEVARCH_REVISION_Msk (0xFUL << DIB_DDEVARCH_REVISION_Pos) /*!< DIB DDEVARCH: Revision Mask */
 
-#        define DIB_DDEVARCH_ARCHVER_Pos   12U /*!< DIB DDEVARCH: Architecture Version Position */
+#        define DIB_DDEVARCH_ARCHVER_Pos  12U /*!< DIB DDEVARCH: Architecture Version Position */
 #        define DIB_DDEVARCH_ARCHVER_Msk \
             (0xFUL << DIB_DDEVARCH_ARCHVER_Pos) /*!< DIB DDEVARCH: Architecture Version Mask */
 

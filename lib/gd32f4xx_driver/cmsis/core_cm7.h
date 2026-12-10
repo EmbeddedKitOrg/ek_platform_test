@@ -938,23 +938,23 @@ typedef struct
 #        define SCnSCB_ICTR_INTLINESNUM_Msk (0xFUL /*<< SCnSCB_ICTR_INTLINESNUM_Pos*/) /*!< ICTR: INTLINESNUM Mask */
 
 /* Auxiliary Control Register Definitions */
-#        define SCnSCB_ACTLR_DISDYNADD_Pos      26U /*!< ACTLR: DISDYNADD Position */
-#        define SCnSCB_ACTLR_DISDYNADD_Msk      (1UL << SCnSCB_ACTLR_DISDYNADD_Pos) /*!< ACTLR: DISDYNADD Mask */
+#        define SCnSCB_ACTLR_DISDYNADD_Pos     26U /*!< ACTLR: DISDYNADD Position */
+#        define SCnSCB_ACTLR_DISDYNADD_Msk     (1UL << SCnSCB_ACTLR_DISDYNADD_Pos) /*!< ACTLR: DISDYNADD Mask */
 
-#        define SCnSCB_ACTLR_DISISSCH1_Pos      21U /*!< ACTLR: DISISSCH1 Position */
-#        define SCnSCB_ACTLR_DISISSCH1_Msk      (0x1FUL << SCnSCB_ACTLR_DISISSCH1_Pos) /*!< ACTLR: DISISSCH1 Mask */
+#        define SCnSCB_ACTLR_DISISSCH1_Pos     21U /*!< ACTLR: DISISSCH1 Position */
+#        define SCnSCB_ACTLR_DISISSCH1_Msk     (0x1FUL << SCnSCB_ACTLR_DISISSCH1_Pos) /*!< ACTLR: DISISSCH1 Mask */
 
-#        define SCnSCB_ACTLR_DISDI_Pos          16U /*!< ACTLR: DISDI Position */
-#        define SCnSCB_ACTLR_DISDI_Msk          (0x1FUL << SCnSCB_ACTLR_DISDI_Pos) /*!< ACTLR: DISDI Mask */
+#        define SCnSCB_ACTLR_DISDI_Pos         16U /*!< ACTLR: DISDI Position */
+#        define SCnSCB_ACTLR_DISDI_Msk         (0x1FUL << SCnSCB_ACTLR_DISDI_Pos) /*!< ACTLR: DISDI Mask */
 
-#        define SCnSCB_ACTLR_DISCRITAXIRUR_Pos  15U /*!< ACTLR: DISCRITAXIRUR Position */
-#        define SCnSCB_ACTLR_DISCRITAXIRUR_Msk  (1UL << SCnSCB_ACTLR_DISCRITAXIRUR_Pos) /*!< ACTLR: DISCRITAXIRUR Mask */
+#        define SCnSCB_ACTLR_DISCRITAXIRUR_Pos 15U /*!< ACTLR: DISCRITAXIRUR Position */
+#        define SCnSCB_ACTLR_DISCRITAXIRUR_Msk (1UL << SCnSCB_ACTLR_DISCRITAXIRUR_Pos) /*!< ACTLR: DISCRITAXIRUR Mask */
 
-#        define SCnSCB_ACTLR_DISBTACALLOC_Pos   14U /*!< ACTLR: DISBTACALLOC Position */
-#        define SCnSCB_ACTLR_DISBTACALLOC_Msk   (1UL << SCnSCB_ACTLR_DISBTACALLOC_Pos) /*!< ACTLR: DISBTACALLOC Mask */
+#        define SCnSCB_ACTLR_DISBTACALLOC_Pos  14U /*!< ACTLR: DISBTACALLOC Position */
+#        define SCnSCB_ACTLR_DISBTACALLOC_Msk  (1UL << SCnSCB_ACTLR_DISBTACALLOC_Pos) /*!< ACTLR: DISBTACALLOC Mask */
 
-#        define SCnSCB_ACTLR_DISBTACREAD_Pos    13U /*!< ACTLR: DISBTACREAD Position */
-#        define SCnSCB_ACTLR_DISBTACREAD_Msk    (1UL << SCnSCB_ACTLR_DISBTACREAD_Pos) /*!< ACTLR: DISBTACREAD Mask */
+#        define SCnSCB_ACTLR_DISBTACREAD_Pos   13U /*!< ACTLR: DISBTACREAD Position */
+#        define SCnSCB_ACTLR_DISBTACREAD_Msk   (1UL << SCnSCB_ACTLR_DISBTACREAD_Pos) /*!< ACTLR: DISBTACREAD Mask */
 
 #        define SCnSCB_ACTLR_DISITMATBFLUSH_Pos 12U /*!< ACTLR: DISITMATBFLUSH Position */
 #        define SCnSCB_ACTLR_DISITMATBFLUSH_Msk \
@@ -1600,11 +1600,11 @@ typedef struct
 #        define FPU_MVFR0_Short_vectors_Msk \
             (0xFUL << FPU_MVFR0_Short_vectors_Pos) /*!< MVFR0: Short vectors bits Mask */
 
-#        define FPU_MVFR0_Square_root_Pos       20U /*!< MVFR0: Square root bits Position */
-#        define FPU_MVFR0_Square_root_Msk       (0xFUL << FPU_MVFR0_Square_root_Pos) /*!< MVFR0: Square root bits Mask */
+#        define FPU_MVFR0_Square_root_Pos 20U /*!< MVFR0: Square root bits Position */
+#        define FPU_MVFR0_Square_root_Msk (0xFUL << FPU_MVFR0_Square_root_Pos) /*!< MVFR0: Square root bits Mask */
 
-#        define FPU_MVFR0_Divide_Pos            16U /*!< MVFR0: Divide bits Position */
-#        define FPU_MVFR0_Divide_Msk            (0xFUL << FPU_MVFR0_Divide_Pos) /*!< MVFR0: Divide bits Mask */
+#        define FPU_MVFR0_Divide_Pos      16U /*!< MVFR0: Divide bits Position */
+#        define FPU_MVFR0_Divide_Msk      (0xFUL << FPU_MVFR0_Divide_Pos) /*!< MVFR0: Divide bits Mask */
 
 #        define FPU_MVFR0_FP_excep_trapping_Pos 12U /*!< MVFR0: FP exception trapping bits Position */
 #        define FPU_MVFR0_FP_excep_trapping_Msk \
@@ -1661,8 +1661,8 @@ typedef struct
 } CoreDebug_Type;
 
 /* Debug Halting Control and Status Register Definitions */
-#        define CoreDebug_DHCSR_DBGKEY_Pos     16U /*!< CoreDebug DHCSR: DBGKEY Position */
-#        define CoreDebug_DHCSR_DBGKEY_Msk     (0xFFFFUL << CoreDebug_DHCSR_DBGKEY_Pos) /*!< CoreDebug DHCSR: DBGKEY Mask */
+#        define CoreDebug_DHCSR_DBGKEY_Pos 16U /*!< CoreDebug DHCSR: DBGKEY Position */
+#        define CoreDebug_DHCSR_DBGKEY_Msk (0xFFFFUL << CoreDebug_DHCSR_DBGKEY_Pos) /*!< CoreDebug DHCSR: DBGKEY Mask */
 
 #        define CoreDebug_DHCSR_S_RESET_ST_Pos 25U /*!< CoreDebug DHCSR: S_RESET_ST Position */
 #        define CoreDebug_DHCSR_S_RESET_ST_Msk \
