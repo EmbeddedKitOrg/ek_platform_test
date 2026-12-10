@@ -5,6 +5,8 @@ baud := "115200"
 
 alias c := clean
 alias b := build
+alias ba := build-app
+alias bb := build-boot
 alias f := flash
 alias m := monitor
 alias r := run
@@ -23,7 +25,17 @@ clean:
 
 # 构建主工程与 Bootloader（mode: Debug|Release|RelWithDebInfo|MinSizeRel）
 build mode="Debug":
-    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DEK_BENCH_TM=OFF -DEK_BENCH_LM=OFF
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DBUILD_TARGET=all -DEK_BENCH_TM=OFF -DEK_BENCH_LM=OFF
+    ninja -C build
+
+# 仅构建主工程 App（生成干净的 App compile_commands.json）
+build-app mode="Debug":
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DBUILD_TARGET=app -DEK_BENCH_TM=OFF -DEK_BENCH_LM=OFF
+    ninja -C build
+
+# 仅构建 Bootloader（生成干净的 Bootloader compile_commands.json）
+build-boot mode="Debug":
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DBUILD_TARGET=boot -DEK_BENCH_TM=OFF -DEK_BENCH_LM=OFF
     ninja -C build
 
 # 使用 clang-format 格式化源码与头文件
@@ -35,12 +47,12 @@ format:
 # ----------------------------------------------------------------------------
 
 # 烧录带 CRC-32 元数据的 App（写入 SLOT0 及其末尾元数据，地址自动随 ek_board.h）
-flash-app mode="Debug": (build mode)
+flash-app mode="Debug": (build-app mode)
     probe-rs download --speed {{speed}} --chip {{chip}} --binary-format hex ./build/main_signed.hex
     probe-rs reset --chip {{chip}}
 
 # 烧录 Bootloader（写入 BOOT 分区）
-flash-boot mode="Debug": (build mode)
+flash-boot mode="Debug": (build-boot mode)
     probe-rs download --speed {{speed}} --chip {{chip}} ./build/bootloader.elf
     probe-rs reset --chip {{chip}}
 
@@ -51,7 +63,7 @@ flash-all mode="Debug": (build mode)
     probe-rs reset --chip {{chip}}
 
 # 烧录原始 main.elf（不含末尾元数据）
-flash mode="Debug": (build mode)
+flash mode="Debug": (build-app mode)
     probe-rs download --speed {{speed}} --chip {{chip}} ./build/main.elf
     probe-rs reset --chip {{chip}}
 
@@ -91,7 +103,7 @@ sim-debug: build
 
 # 构建 Thread-Metric 基准测试（case: basic|cooperative|preemptive|interrupt|interrupt_preemption|message|synchronization|memory）
 tm case="basic" mode="Release" duration="30":
-    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DEK_BENCH_TM={{case}} -DEK_BENCH_TM_DURATION={{duration}} -DEK_BENCH_LM=OFF
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DBUILD_TARGET=app -DEK_BENCH_TM={{case}} -DEK_BENCH_TM_DURATION={{duration}} -DEK_BENCH_LM=OFF
     ninja -C build
 
 # 构建并烧录 Thread-Metric
@@ -111,7 +123,7 @@ tm-sim case="basic" mode="Release" duration="5": (tm case mode duration)
 
 # 构建 Zephyr latency_measure 风格微基准（iters: 单项采样次数）
 lm mode="RelWithDebInfo" iters="1000":
-    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DEK_BENCH_TM=OFF -DEK_BENCH_LM=ON -DEK_BENCH_LM_ITERS={{iters}}
+    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE={{mode}} -DBUILD_TARGET=app -DEK_BENCH_TM=OFF -DEK_BENCH_LM=ON -DEK_BENCH_LM_ITERS={{iters}}
     ninja -C build
 
 # 构建并烧录 latency_measure
