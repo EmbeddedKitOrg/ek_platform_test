@@ -1,3 +1,4 @@
+// clang-format off
 /**
  * @file ek_conf.h
  * @brief 由 lib/ek_platform/tools/menuconfig.py 基于 ek.config 自动生成
@@ -109,3 +110,4 @@
 #define EKCFG_BOOT_XFER_BUF_SIZE (128)
 
 #endif /* EK_CONF_H */
+// clang-format on
