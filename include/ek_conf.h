@@ -53,6 +53,7 @@
 #define EKCFG_VEC (1)
 #define EKCFG_RINGBUF (1)
 #define EKCFG_RINGBUF_SPSC (1)
+#define EKCFG_STREAMBUF (1)
 #define EKCFG_STACK (1)
 #define EKCFG_BITSTREAM (0)
 #define EKCFG_SNAPSHOT (1)
@@ -78,6 +79,12 @@
 #define EKCFG_OS_ISR_WORKQ (1)
 #define EKCFG_OS_ISR_WORKQ_PRIO (0)
 #define EKCFG_OS_ISR_WORKQ_STACK (1024)
+
+/* ========================================================================
+ * 设备与总线框架 (dev)
+ * ======================================================================== */
+
+#define EKCFG_DEV (1)
 
 /* ========================================================================
  * VFS 虚拟文件系统

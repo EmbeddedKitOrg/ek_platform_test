@@ -42,6 +42,7 @@ typedef struct
 
 void picothread_test_init(void);
 void ringbuf_test(void);
+void streambuf_test(void);
 void stack_test(void);
 void str_test(void);
 void str_view_test(void);

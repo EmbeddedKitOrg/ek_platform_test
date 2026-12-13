@@ -27,6 +27,18 @@ static int _cmd_test_ringbuf(int argc, char *argv[], void *sh)
 EK_DEFINE_SHELL_CMD(test_ringbuf, _cmd_test_ringbuf);
 #    endif
 
+#    if EKCFG_STREAMBUF == 1
+static int _cmd_test_streambuf(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(argc);
+    __EK_UNUSED(argv);
+    __EK_UNUSED(sh);
+    streambuf_test();
+    return 0;
+}
+EK_DEFINE_SHELL_CMD(test_streambuf, _cmd_test_streambuf);
+#    endif
+
 #    if EKCFG_STACK == 1
 static int _cmd_test_stack(int argc, char *argv[], void *sh)
 {
@@ -158,6 +170,9 @@ static int _cmd_test_all(int argc, char *argv[], void *sh)
 
 #    if EKCFG_RINGBUF == 1 && EKCFG_RINGBUF_SPSC == 1
     ringbuf_test();
+#    endif
+#    if EKCFG_STREAMBUF == 1
+    streambuf_test();
 #    endif
 #    if EKCFG_STACK == 1
     stack_test();

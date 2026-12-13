@@ -11,7 +11,7 @@
 #    include "ek/os/barrier.h"
 #    include "ek/os/condvar.h"
 #    include "ek/os/kernel.h"
-#    include "ek/os/kfifo.h"
+#    include "ek/os/fifo.h"
 #    include "ek/os/msgq.h"
 #    include "ek/os/mutex.h"
 #    include "ek/os/sem.h"
@@ -49,9 +49,9 @@ static uint32_t s_fail;
 
 typedef struct
 {
-    ek_os_kfifo_node_t node;
+    ek_os_fifo_node_t node;
     uint32_t seq;
-} conf_kfifo_item_t;
+} conf_fifo_item_t;
 
 static struct
 {
@@ -63,10 +63,10 @@ static struct
     ek_os_condvar_t *cv;
     ek_os_barrier_t *bar;
     ek_os_msgq_t *mq;
-    ek_os_kfifo_t *fifo_wait;
-    ek_os_kfifo_t *fifo_idle;
-    conf_kfifo_item_t wait_item;
-    conf_kfifo_item_t idle_item;
+    ek_os_fifo_t *fifo_wait;
+    ek_os_fifo_t *fifo_idle;
+    conf_fifo_item_t wait_item;
+    conf_fifo_item_t idle_item;
     uint8_t dummy_thrd_buf[512] __EK_ALIGNED(8);
 
     /* ISR 内部捕获返回值 */
@@ -162,9 +162,9 @@ static void _conf_sw_irq_handler(void)
     uint32_t rx = 0U;
     s_isr_ctx.r_mq_recv = ek_os_msgq_recv(s_isr_ctx.mq, &rx, 0);
 
-    ek_os_kfifo_t *f = ek_os_kfifo_create();
+    ek_os_fifo_t *f = ek_os_fifo_create();
     s_isr_ctx.fifo_create_null = (f == NULL);
-    if (f) ek_os_kfifo_destroy(f);
+    if (f) ek_os_fifo_destroy(f);
 
     /* 允许在 ISR 中调用的接口 */
     s_isr_ctx.r_time = ek_os_kernel_time();
@@ -179,19 +179,19 @@ static void _conf_sw_irq_handler(void)
     s_isr_ctx.r_mq_send2 = ek_os_msgq_send(s_isr_ctx.mq, &v2, EK_OS_FOREVER);
 
     s_isr_ctx.wait_item.seq = 77U;
-    s_isr_ctx.r_fifo_put_wait = ek_os_kfifo_put(s_isr_ctx.fifo_wait, &s_isr_ctx.wait_item);
+    s_isr_ctx.r_fifo_put_wait = ek_os_fifo_put(s_isr_ctx.fifo_wait, &s_isr_ctx.wait_item);
 
     s_isr_ctx.idle_item.seq = 88U;
-    s_isr_ctx.r_fifo_put_idle = ek_os_kfifo_put(s_isr_ctx.fifo_idle, &s_isr_ctx.idle_item);
+    s_isr_ctx.r_fifo_put_idle = ek_os_fifo_put(s_isr_ctx.fifo_idle, &s_isr_ctx.idle_item);
     s_isr_ctx.peek_ptr = NULL;
-    s_isr_ctx.r_fifo_peek = ek_os_kfifo_peek(s_isr_ctx.fifo_idle, &s_isr_ctx.peek_ptr);
-    s_isr_ctx.fifo_empty_after_put = ek_os_kfifo_is_empty(s_isr_ctx.fifo_idle);
+    s_isr_ctx.r_fifo_peek = ek_os_fifo_peek(s_isr_ctx.fifo_idle, &s_isr_ctx.peek_ptr);
+    s_isr_ctx.fifo_empty_after_put = ek_os_fifo_is_empty(s_isr_ctx.fifo_idle);
     s_isr_ctx.get_ptr = NULL;
-    s_isr_ctx.r_fifo_get_ok = ek_os_kfifo_get(s_isr_ctx.fifo_idle, &s_isr_ctx.get_ptr, 0);
-    s_isr_ctx.fifo_empty_after_get = ek_os_kfifo_is_empty(s_isr_ctx.fifo_idle);
+    s_isr_ctx.r_fifo_get_ok = ek_os_fifo_get(s_isr_ctx.fifo_idle, &s_isr_ctx.get_ptr, 0);
+    s_isr_ctx.fifo_empty_after_get = ek_os_fifo_is_empty(s_isr_ctx.fifo_idle);
     void *tmp_ptr = NULL;
-    s_isr_ctx.r_fifo_get_empty = ek_os_kfifo_get(s_isr_ctx.fifo_idle, &tmp_ptr, 0);
-    s_isr_ctx.r_fifo_get_block = ek_os_kfifo_get(s_isr_ctx.fifo_idle, &tmp_ptr, 1000);
+    s_isr_ctx.r_fifo_get_empty = ek_os_fifo_get(s_isr_ctx.fifo_idle, &tmp_ptr, 0);
+    s_isr_ctx.r_fifo_get_block = ek_os_fifo_get(s_isr_ctx.fifo_idle, &tmp_ptr, 1000);
 
     s_isr_ctx.r_cv_signal = ek_os_condvar_signal(s_isr_ctx.cv);
     s_isr_ctx.r_cv_broadcast = ek_os_condvar_broadcast(s_isr_ctx.cv);
@@ -227,10 +227,10 @@ static void *_isr_fifo_waiter(void *arg)
 {
     (void)arg;
     void *p = NULL;
-    s_isr_fifo_waiter_err = ek_os_kfifo_get(s_isr_ctx.fifo_wait, &p, EK_OS_FOREVER);
+    s_isr_fifo_waiter_err = ek_os_fifo_get(s_isr_ctx.fifo_wait, &p, EK_OS_FOREVER);
     if (s_isr_fifo_waiter_err == 0 && p)
     {
-        s_isr_fifo_waiter_seq = ((conf_kfifo_item_t *)p)->seq;
+        s_isr_fifo_waiter_seq = ((conf_fifo_item_t *)p)->seq;
     }
     return NULL;
 }
@@ -244,8 +244,8 @@ static void _test_isr_conformance(void)
     s_isr_ctx.cv = ek_os_condvar_create();
     s_isr_ctx.bar = ek_os_barrier_create(1);
     s_isr_ctx.mq = ek_os_msgq_create(sizeof(uint32_t), 1);
-    s_isr_ctx.fifo_wait = ek_os_kfifo_create();
-    s_isr_ctx.fifo_idle = ek_os_kfifo_create();
+    s_isr_ctx.fifo_wait = ek_os_fifo_create();
+    s_isr_ctx.fifo_idle = ek_os_fifo_create();
 
     CONF_CHECK(s_isr_ctx.sem && s_isr_ctx.mtx && s_isr_ctx.cv && s_isr_ctx.bar && s_isr_ctx.mq && s_isr_ctx.fifo_wait &&
                    s_isr_ctx.fifo_idle,
@@ -292,8 +292,8 @@ static void _test_isr_conformance(void)
     CONF_CHECK(s_isr_ctx.r_bar_wait == -EPERM, "RV2 ISR: barrier_wait returns -EPERM");
     CONF_CHECK(s_isr_ctx.mq_create_null, "RV2 ISR: msgq_create returns NULL");
     CONF_CHECK(s_isr_ctx.r_mq_recv == -EPERM, "RV2 ISR: msgq_recv returns -EPERM");
-    CONF_CHECK(s_isr_ctx.fifo_create_null, "RV2 ISR: kfifo_create returns NULL");
-    CONF_CHECK(s_isr_ctx.r_fifo_get_block == -EPERM, "RV2 ISR: kfifo_get(blocking) returns -EPERM");
+    CONF_CHECK(s_isr_ctx.fifo_create_null, "RV2 ISR: fifo_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_fifo_get_block == -EPERM, "RV2 ISR: fifo_get(blocking) returns -EPERM");
 
     CONF_CHECK(s_isr_ctx.r_time > 0ULL, "RV2 ISR: kernel_time > 0");
     CONF_CHECK(s_isr_ctx.r_cur_tid > 0, "RV2 ISR: current_tid > 0");
@@ -302,12 +302,12 @@ static void _test_isr_conformance(void)
     CONF_CHECK(s_isr_ctx.r_sem_give == 0, "RV2 ISR: sem_give returns 0");
     CONF_CHECK(s_isr_ctx.r_mq_send1 == 0, "RV2 ISR: msgq_send(space) returns 0");
     CONF_CHECK(s_isr_ctx.r_mq_send2 == -EAGAIN, "RV2 ISR: msgq_send(full) degrades to -EAGAIN");
-    CONF_CHECK(s_isr_ctx.r_fifo_put_wait == 0, "RV2 ISR: kfifo_put direct handoff returns 0");
+    CONF_CHECK(s_isr_ctx.r_fifo_put_wait == 0, "RV2 ISR: fifo_put direct handoff returns 0");
     CONF_CHECK(s_isr_ctx.r_fifo_put_idle == 0 && s_isr_ctx.r_fifo_peek == 0 &&
                    s_isr_ctx.peek_ptr == &s_isr_ctx.idle_item && !s_isr_ctx.fifo_empty_after_put &&
                    s_isr_ctx.r_fifo_get_ok == 0 && s_isr_ctx.get_ptr == &s_isr_ctx.idle_item &&
                    s_isr_ctx.fifo_empty_after_get && s_isr_ctx.r_fifo_get_empty == -EAGAIN,
-               "RV2 ISR: kfifo put/peek/is_empty/get(0) ok");
+               "RV2 ISR: fifo put/peek/is_empty/get(0) ok");
     CONF_CHECK(s_isr_ctx.r_cv_signal == 0 && s_isr_ctx.r_cv_broadcast == 0, "RV2 ISR: condvar signal/broadcast ok");
     CONF_CHECK(s_isr_ctx.r_thrd_resume == 0, "RV2 ISR: thread_resume returns 0");
     CONF_CHECK(s_isr_ctx.r_bar_reset == 0, "RV2 ISR: barrier_reset returns 0");
@@ -320,7 +320,7 @@ static void _test_isr_conformance(void)
                "RV2 ISR: sem_waiter woken by ISR");
     CONF_CHECK(ek_os_thread_join(fifo_tid, EK_OS_MSEC(50), NULL) == 0 && s_isr_fifo_waiter_err == 0 &&
                    s_isr_fifo_waiter_seq == 77U,
-               "RV2 ISR: kfifo_waiter got direct handoff from ISR");
+               "RV2 ISR: fifo_waiter got direct handoff from ISR");
     CONF_CHECK(ek_os_thread_join(s_isr_ctx.susp_tid, EK_OS_MSEC(50), NULL) == 0 && s_isr_susp_resumed,
                "RV2 ISR: suspended thread woken by ISR");
 
@@ -330,8 +330,8 @@ static void _test_isr_conformance(void)
     ek_os_condvar_destroy(s_isr_ctx.cv);
     ek_os_barrier_destroy(s_isr_ctx.bar);
     ek_os_msgq_destroy(s_isr_ctx.mq);
-    ek_os_kfifo_destroy(s_isr_ctx.fifo_wait);
-    ek_os_kfifo_destroy(s_isr_ctx.fifo_idle);
+    ek_os_fifo_destroy(s_isr_ctx.fifo_wait);
+    ek_os_fifo_destroy(s_isr_ctx.fifo_idle);
 }
 
 /* ========================================================================
@@ -733,7 +733,7 @@ static void _test_tickless_timeouts(void)
     ek_os_condvar_t *to_cv = ek_os_condvar_create();
     ek_os_barrier_t *to_bar = ek_os_barrier_create(2);
     ek_os_msgq_t *to_mq = ek_os_msgq_create(sizeof(uint32_t), 1);
-    ek_os_kfifo_t *to_fifo = ek_os_kfifo_create();
+    ek_os_fifo_t *to_fifo = ek_os_fifo_create();
 
     CONF_CHECK(ek_os_sem_take(to_sem, 3000) == -ETIMEDOUT, "Timeout: sem_take -> -ETIMEDOUT");
 
@@ -755,7 +755,7 @@ static void _test_tickless_timeouts(void)
     CONF_CHECK(ek_os_msgq_send(to_mq, &tx, 3000) == -ETIMEDOUT, "Timeout: msgq_send(full) -> -ETIMEDOUT");
 
     void *fp = NULL;
-    CONF_CHECK(ek_os_kfifo_get(to_fifo, &fp, 3000) == -ETIMEDOUT, "Timeout: kfifo_get -> -ETIMEDOUT");
+    CONF_CHECK(ek_os_fifo_get(to_fifo, &fp, 3000) == -ETIMEDOUT, "Timeout: fifo_get -> -ETIMEDOUT");
 
     int slp_tid = ek_os_thread_create("to_jn", _tl_sleeper_10ms, NULL, CONF_PRIO_L, CONF_STACK);
     CONF_CHECK(ek_os_thread_join(slp_tid, 3000, NULL) == -ETIMEDOUT, "Timeout: thread_join -> -ETIMEDOUT");
@@ -781,23 +781,23 @@ static void _test_tickless_timeouts(void)
     ek_os_condvar_destroy(to_cv);
     ek_os_barrier_destroy(to_bar);
     ek_os_msgq_destroy(to_mq);
-    ek_os_kfifo_destroy(to_fifo);
+    ek_os_fifo_destroy(to_fifo);
 }
 
 /* ========================================================================
  * 组 5：NuttX ostest / Zephyr 风格异步高频硬件 ISR 并发竞态压测（TIMER3）
  * ======================================================================== */
 
-#    define STRESS_KFIFO_POOL_CNT (16U)
+#    define STRESS_FIFO_POOL_CNT (16U)
 
 static ek_os_sem_t *s_st_sem;
 static ek_os_msgq_t *s_st_mq;
-static ek_os_kfifo_t *s_st_fifo;
-static ek_os_kfifo_t *s_st_free_fifo;
+static ek_os_fifo_t *s_st_fifo;
+static ek_os_fifo_t *s_st_free_fifo;
 static ek_os_condvar_t *s_st_cv;
 static ek_os_mutex_t *s_st_cv_mtx;
 
-static conf_kfifo_item_t s_st_pool[STRESS_KFIFO_POOL_CNT];
+static conf_fifo_item_t s_st_pool[STRESS_FIFO_POOL_CNT];
 static volatile bool s_st_stop;
 static volatile uint32_t s_st_lcg = 0x13579BDFUL;
 static volatile uint32_t s_st_isr_ticks;
@@ -845,11 +845,11 @@ static void _stress_timer3_isr(void)
     }
 
     void *free_node = NULL;
-    if (ek_os_kfifo_get(s_st_free_fifo, &free_node, 0) == 0 && free_node)
+    if (ek_os_fifo_get(s_st_free_fifo, &free_node, 0) == 0 && free_node)
     {
-        conf_kfifo_item_t *item = (conf_kfifo_item_t *)free_node;
+        conf_fifo_item_t *item = (conf_fifo_item_t *)free_node;
         item->seq = s_st_fifo_put;
-        if (ek_os_kfifo_put(s_st_fifo, item) == 0)
+        if (ek_os_fifo_put(s_st_fifo, item) == 0)
         {
             s_st_fifo_put++;
         }
@@ -914,7 +914,7 @@ static void *_stress_msgq_worker(void *arg)
     return NULL;
 }
 
-static void *_stress_kfifo_worker(void *arg)
+static void *_stress_fifo_worker(void *arg)
 {
     (void)arg;
     uint32_t expected = 0U;
@@ -922,22 +922,22 @@ static void *_stress_kfifo_worker(void *arg)
 
     while (!s_st_stop)
     {
-        if (ek_os_kfifo_get(s_st_fifo, &p, EK_OS_MSEC(2)) == 0 && p)
+        if (ek_os_fifo_get(s_st_fifo, &p, EK_OS_MSEC(2)) == 0 && p)
         {
-            conf_kfifo_item_t *item = (conf_kfifo_item_t *)p;
+            conf_fifo_item_t *item = (conf_fifo_item_t *)p;
             if (item->seq != expected) s_st_fifo_order_err++;
             expected++;
             s_st_fifo_got++;
-            ek_os_kfifo_put(s_st_free_fifo, item);
+            ek_os_fifo_put(s_st_free_fifo, item);
         }
     }
-    while (ek_os_kfifo_get(s_st_fifo, &p, 0) == 0 && p)
+    while (ek_os_fifo_get(s_st_fifo, &p, 0) == 0 && p)
     {
-        conf_kfifo_item_t *item = (conf_kfifo_item_t *)p;
+        conf_fifo_item_t *item = (conf_fifo_item_t *)p;
         if (item->seq != expected) s_st_fifo_order_err++;
         expected++;
         s_st_fifo_got++;
-        ek_os_kfifo_put(s_st_free_fifo, item);
+        ek_os_fifo_put(s_st_free_fifo, item);
     }
     return NULL;
 }
@@ -961,15 +961,15 @@ static void _test_hw_isr_stress(void)
 {
     s_st_sem = ek_os_sem_create(0);
     s_st_mq = ek_os_msgq_create(sizeof(uint32_t), 8);
-    s_st_fifo = ek_os_kfifo_create();
-    s_st_free_fifo = ek_os_kfifo_create();
+    s_st_fifo = ek_os_fifo_create();
+    s_st_free_fifo = ek_os_fifo_create();
     s_st_cv = ek_os_condvar_create();
     s_st_cv_mtx = ek_os_mutex_create();
 
-    for (uint32_t i = 0U; i < STRESS_KFIFO_POOL_CNT; i++)
+    for (uint32_t i = 0U; i < STRESS_FIFO_POOL_CNT; i++)
     {
         s_st_pool[i].seq = 0U;
-        ek_os_kfifo_put(s_st_free_fifo, &s_st_pool[i]);
+        ek_os_fifo_put(s_st_free_fifo, &s_st_pool[i]);
     }
 
     s_st_stop = false;
@@ -987,7 +987,7 @@ static void _test_hw_isr_stress(void)
 
     int t_sem = ek_os_thread_create("st_sem", _stress_sem_worker, NULL, CONF_PRIO_H, CONF_STACK);
     int t_mq = ek_os_thread_create("st_mq", _stress_msgq_worker, NULL, CONF_PRIO_M, CONF_STACK);
-    int t_fifo = ek_os_thread_create("st_fifo", _stress_kfifo_worker, NULL, CONF_PRIO_M, CONF_STACK);
+    int t_fifo = ek_os_thread_create("st_fifo", _stress_fifo_worker, NULL, CONF_PRIO_M, CONF_STACK);
     int t_cv = ek_os_thread_create("st_cv", _stress_cv_worker, NULL, CONF_PRIO_L, CONF_STACK);
 
     /* 启动 TIMER3：APB1*2 = SystemCoreClock / 2 = 120 MHz，分频至 1 MHz */
@@ -1030,7 +1030,7 @@ static void _test_hw_isr_stress(void)
 
     uint32_t free_back = 0U;
     void *back = NULL;
-    while (ek_os_kfifo_get(s_st_free_fifo, &back, 0) == 0)
+    while (ek_os_fifo_get(s_st_free_fifo, &back, 0) == 0)
     {
         free_back++;
     }
@@ -1049,14 +1049,14 @@ static void _test_hw_isr_stress(void)
     CONF_CHECK(s_st_sem_taken == s_st_sem_given, "HW ISR stress: sem consumed == given");
     CONF_CHECK(s_st_msg_recvd == s_st_msg_sent && s_st_msg_order_err == 0U,
                "HW ISR stress: msgq sequence lossless and ordered");
-    CONF_CHECK(s_st_fifo_got == s_st_fifo_put && s_st_fifo_order_err == 0U && free_back == STRESS_KFIFO_POOL_CNT,
-               "HW ISR stress: kfifo zero-copy pool lossless and ordered");
+    CONF_CHECK(s_st_fifo_got == s_st_fifo_put && s_st_fifo_order_err == 0U && free_back == STRESS_FIFO_POOL_CNT,
+               "HW ISR stress: fifo zero-copy pool lossless and ordered");
     CONF_CHECK(s_st_cv_wakes > 0U, "HW ISR stress: condvar woken by ISR");
 
     ek_os_sem_destroy(s_st_sem);
     ek_os_msgq_destroy(s_st_mq);
-    ek_os_kfifo_destroy(s_st_fifo);
-    ek_os_kfifo_destroy(s_st_free_fifo);
+    ek_os_fifo_destroy(s_st_fifo);
+    ek_os_fifo_destroy(s_st_free_fifo);
     ek_os_condvar_destroy(s_st_cv);
     ek_os_mutex_destroy(s_st_cv_mtx);
 }
@@ -1079,8 +1079,8 @@ static union
 
 static union
 {
-    ek_os_kfifo_t align;
-    uint8_t buf[EK_OS_KFIFO_STATIC_BUF_SIZE];
+    ek_os_fifo_t align;
+    uint8_t buf[EK_OS_FIFO_STATIC_BUF_SIZE];
 } s_act_fifo_buf;
 
 static ek_os_sem_t *s_act_sem;
@@ -1089,7 +1089,7 @@ static ek_os_msgq_t *s_act_mq_tx;
 static ek_os_condvar_t *s_act_cv;
 static ek_os_mutex_t *s_act_cv_mtx;
 static ek_os_barrier_t *s_act_bar;
-static ek_os_kfifo_t *s_act_fifo;
+static ek_os_fifo_t *s_act_fifo;
 
 static void *_act_sem_w(void *arg)
 {
@@ -1130,7 +1130,7 @@ static void *_act_fifo_w(void *arg)
 {
     (void)arg;
     void *p = NULL;
-    return (void *)(intptr_t)ek_os_kfifo_get(s_act_fifo, &p, EK_OS_FOREVER);
+    return (void *)(intptr_t)ek_os_fifo_get(s_act_fifo, &p, EK_OS_FOREVER);
 }
 
 static void _test_active_destroy(void)
@@ -1194,22 +1194,22 @@ static void _test_active_destroy(void)
     CONF_CHECK(ek_os_thread_join(tid, EK_OS_MSEC(50), &ret) == 0 && (int)(intptr_t)ret == -ECANCELED,
                "Destroy dynamic barrier wakes waiter with -ECANCELED");
 
-    /* 静态与动态 kfifo_destroy */
-    s_act_fifo = ek_os_kfifo_create_static(s_act_fifo_buf.buf, sizeof(s_act_fifo_buf.buf));
+    /* 静态与动态 fifo_destroy */
+    s_act_fifo = ek_os_fifo_create_static(s_act_fifo_buf.buf, sizeof(s_act_fifo_buf.buf));
     tid = ek_os_thread_create("ad_sfifo", _act_fifo_w, NULL, CONF_PRIO_M, CONF_STACK);
     ek_os_thread_sleep(2000);
-    ek_os_kfifo_destroy(s_act_fifo);
+    ek_os_fifo_destroy(s_act_fifo);
     CONF_CHECK(ek_os_thread_join(tid, EK_OS_MSEC(50), &ret) == 0 && (int)(intptr_t)ret == -ECANCELED,
-               "Destroy static kfifo wakes waiter with -ECANCELED");
+               "Destroy static fifo wakes waiter with -ECANCELED");
     void *dummy = NULL;
-    CONF_CHECK(ek_os_kfifo_get(s_act_fifo, &dummy, 0) == -ENOENT, "Destroyed static kfifo rejects access");
+    CONF_CHECK(ek_os_fifo_get(s_act_fifo, &dummy, 0) == -ENOENT, "Destroyed static fifo rejects access");
 
-    s_act_fifo = ek_os_kfifo_create();
+    s_act_fifo = ek_os_fifo_create();
     tid = ek_os_thread_create("ad_dfifo", _act_fifo_w, NULL, CONF_PRIO_M, CONF_STACK);
     ek_os_thread_sleep(2000);
-    ek_os_kfifo_destroy(s_act_fifo);
+    ek_os_fifo_destroy(s_act_fifo);
     CONF_CHECK(ek_os_thread_join(tid, EK_OS_MSEC(50), &ret) == 0 && (int)(intptr_t)ret == -ECANCELED,
-               "Destroy dynamic kfifo wakes waiter with -ECANCELED");
+               "Destroy dynamic fifo wakes waiter with -ECANCELED");
 }
 
 /* ========================================================================
@@ -1235,7 +1235,7 @@ static void _run_lifecycle_round(void)
     ek_os_msgq_t *q = ek_os_msgq_create(16U, 4U);
     ek_os_condvar_t *c = ek_os_condvar_create();
     ek_os_barrier_t *b = ek_os_barrier_create(1U);
-    ek_os_kfifo_t *f = ek_os_kfifo_create();
+    ek_os_fifo_t *f = ek_os_fifo_create();
 
     int t1 = ek_os_thread_create("lk_fast", _leak_fast_worker, (void *)(intptr_t)7, CONF_PRIO_M, CONF_STACK);
     int t2 = ek_os_thread_create("lk_sem", _leak_sem_worker, s, CONF_PRIO_M, CONF_STACK);
@@ -1247,10 +1247,10 @@ static void _run_lifecycle_round(void)
     ek_os_msgq_recv(q, msg, 0);
     ek_os_condvar_signal(c);
     ek_os_barrier_wait(b, 0);
-    conf_kfifo_item_t node = { .seq = 1U };
-    ek_os_kfifo_put(f, &node);
+    conf_fifo_item_t node = { .seq = 1U };
+    ek_os_fifo_put(f, &node);
     void *out = NULL;
-    ek_os_kfifo_get(f, &out, 0);
+    ek_os_fifo_get(f, &out, 0);
     ek_os_mutex_unlock(m);
 
     ek_os_sem_give(s);
@@ -1262,7 +1262,7 @@ static void _run_lifecycle_round(void)
     ek_os_msgq_destroy(q);
     ek_os_condvar_destroy(c);
     ek_os_barrier_destroy(b);
-    ek_os_kfifo_destroy(f);
+    ek_os_fifo_destroy(f);
 }
 
 static void _test_heap_leak_stress(void)

@@ -1,6 +1,6 @@
 /**
  * @file bsp_spi_flash.h
- * @brief 外部 SPI NOR Flash 驱动（挂载于 /dev/bus/spi4/flash0）
+ * @brief 外部 SPI NOR Flash 驱动（挂载于 /dev/flash0）
  *
  * 遵循标准 JEDEC 25Q 指令集（兼容 GD25Qxx / W25Qxx 等），
  * 首次 open 时自动读取 JEDEC ID (0x9F) 探测芯片容量。
@@ -13,7 +13,7 @@
 
 /** VFS 设备路径与基础参数 */
 #define BSP_SPI_FLASH_DEV_NAME    "flash0"
-#define BSP_SPI_FLASH_VFS_PATH    "/dev/bus/spi4/flash0"
+#define BSP_SPI_FLASH_VFS_PATH    "/dev/flash0"
 #define BSP_SPI_FLASH_PAGE_SIZE   (256U)
 #define BSP_SPI_FLASH_SECTOR_SIZE (4096U)
 

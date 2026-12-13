@@ -114,10 +114,10 @@ just lm-run RelWithDebInfo 1000
 
 | Benchmark | avg (`cyc`) | min (`cyc`) | max (`cyc`) | avg (`ns`) | max (`ns`) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| `kfifo.put (no waiter)` | `64` | `64` | `64` | `267` | `267` |
-| `kfifo.peek` | `43` | `43` | `43` | `179` | `179` |
-| `kfifo.get (no block)` | `83` | `83` | `83` | `346` | `346` |
-| `kfifo.put -> direct handoff` | `456` | `456` | `456` | `1,900` | `1,900` |
+| `fifo.put (no waiter)` | `64` | `64` | `64` | `267` | `267` |
+| `fifo.peek` | `43` | `43` | `43` | `179` | `179` |
+| `fifo.get (no block)` | `83` | `83` | `83` | `346` | `346` |
+| `fifo.put -> direct handoff` | `456` | `456` | `456` | `1,900` | `1,900` |
 | `msgq.send (16B, no waiter)` | `254` | `254` | `254` | `1,058` | `1,058` |
 | `msgq.recv (16B, no block)` | `253` | `253` | `253` | `1,054` | `1,054` |
 | `msgq.send (16B) -> wakeup switch` | `800` | `800` | `800` | `3,333` | `3,333` |

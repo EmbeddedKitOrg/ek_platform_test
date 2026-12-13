@@ -1,10 +1,25 @@
 #include "bsp_spi_flash.h"
 #include "bsp_spi.h"
 
-#if EKCFG_VFS == 1
+#if EKCFG_DEV == 1
 #    include "ek/core/log.h"
-#    include "ek/vfs/vfs_bus.h"
-#    include "ek/vfs/vfs_core.h"
+#    include "ek/dev/dev.h"
+#    include "ek/dev/spi_bus.h"
+#    include "ek/mem/static_alloc.h"
+
+#    if EKCFG_VFS == 1
+#        include "ek/vfs/vfs_core.h"
+#    endif
+
+#    ifndef SEEK_SET
+#        define SEEK_SET (0)
+#    endif
+#    ifndef SEEK_CUR
+#        define SEEK_CUR (1)
+#    endif
+#    ifndef SEEK_END
+#        define SEEK_END (2)
+#    endif
 
 EK_LOG_MODULE(__FILE_NAME__, EK_LOG_LEVEL_WARN);
 
@@ -18,6 +33,7 @@ EK_LOG_MODULE(__FILE_NAME__, EK_LOG_LEVEL_WARN);
 #    define CMD_READ_JEDEC_ID           (0x9FU)
 
 #    define BSP_SPI_FLASH_BLOCK64K_SIZE (65536U)
+#    define BSP_SPI_FLASH_MAX_HZ        EK_FREQ_M(15)
 
 #    define SR1_BUSY_MASK               (0x01U)
 
@@ -26,39 +42,29 @@ EK_LOG_MODULE(__FILE_NAME__, EK_LOG_LEVEL_WARN);
 
 typedef struct
 {
-    ek_vfs_bus_t *(*get_bus)(void);
-    uint16_t cs_addr;
+    ek_dev_t dev;
+    ek_spi_dev_t spi;
     uint32_t jedec_id;
     uint32_t capacity;
     bool probed;
 } bsp_spi_flash_dev_t;
 
-static bsp_spi_flash_dev_t s_flash0_dev = {
-    .get_bus = bsp_spi4_get_bus,
-    .cs_addr = BSP_SPI4_CS_FLASH,
-};
+static bsp_spi_flash_dev_t s_flash0;
 
-static int _flash_xfer(bsp_spi_flash_dev_t *dev, const uint8_t *tx, size_t tx_len, uint8_t *rx, size_t rx_len)
-{
-    ek_vfs_bus_t *bus = dev->get_bus();
-    if (!bus || !bus->ops || !bus->ops->xfer) return -ENODEV;
-    return bus->ops->xfer(bus, dev->cs_addr, (const char *)tx, tx_len, rx, rx_len);
-}
-
-static int _flash_write_enable(bsp_spi_flash_dev_t *dev)
+static int _flash_write_enable(bsp_spi_flash_dev_t *flash)
 {
     uint8_t cmd = CMD_WRITE_ENABLE;
-    return _flash_xfer(dev, &cmd, 1U, NULL, 0U);
+    return ek_spi_write(&flash->spi, &cmd, 1U);
 }
 
-static int _flash_wait_busy(bsp_spi_flash_dev_t *dev, uint32_t max_loops)
+static int _flash_wait_busy(bsp_spi_flash_dev_t *flash, uint32_t max_loops)
 {
     uint8_t cmd = CMD_READ_SR1;
     uint8_t sr1 = 0U;
 
     for (uint32_t i = 0U; i < max_loops; i++)
     {
-        int err = _flash_xfer(dev, &cmd, 1U, &sr1, 1U);
+        int err = ek_spi_write_then_read(&flash->spi, &cmd, 1U, &sr1, 1U);
         if (err < 0) return err;
         if ((sr1 & SR1_BUSY_MASK) == 0U) return 0;
     }
@@ -66,14 +72,14 @@ static int _flash_wait_busy(bsp_spi_flash_dev_t *dev, uint32_t max_loops)
     return -ETIMEDOUT;
 }
 
-static int _flash_probe(bsp_spi_flash_dev_t *dev)
+static int _flash_probe(bsp_spi_flash_dev_t *flash)
 {
-    if (dev->probed) return 0;
+    if (flash->probed) return 0;
 
     uint8_t cmd = CMD_READ_JEDEC_ID;
     uint8_t id[3] = { 0 };
 
-    int err = _flash_xfer(dev, &cmd, 1U, id, sizeof(id));
+    int err = ek_spi_write_then_read(&flash->spi, &cmd, 1U, id, sizeof(id));
     if (err < 0) return err;
 
     uint32_t jedec = ((uint32_t)id[0] << 16U) | ((uint32_t)id[1] << 8U) | (uint32_t)id[2];
@@ -84,19 +90,19 @@ static int _flash_probe(bsp_spi_flash_dev_t *dev)
         return -ENODEV;
     }
 
-    dev->jedec_id = jedec;
-    dev->capacity = 1UL << id[2];
-    dev->probed = true;
+    flash->jedec_id = jedec;
+    flash->capacity = 1UL << id[2];
+    flash->probed = true;
     return 0;
 }
 
 static int
-_flash_erase_unit(bsp_spi_flash_dev_t *dev, uint32_t addr, uint8_t cmd_op, uint32_t unit_size, uint32_t wait_loops)
+_flash_erase_unit(bsp_spi_flash_dev_t *flash, uint32_t addr, uint8_t cmd_op, uint32_t unit_size, uint32_t wait_loops)
 {
-    if (addr >= dev->capacity) return -EINVAL;
+    if (addr >= flash->capacity) return -EINVAL;
 
     uint32_t aligned_addr = addr & ~(unit_size - 1U);
-    int err = _flash_write_enable(dev);
+    int err = _flash_write_enable(flash);
     if (err < 0) return err;
 
     uint8_t cmd[4] = {
@@ -105,73 +111,66 @@ _flash_erase_unit(bsp_spi_flash_dev_t *dev, uint32_t addr, uint8_t cmd_op, uint3
         (uint8_t)(aligned_addr >> 8U),
         (uint8_t)(aligned_addr),
     };
-    err = _flash_xfer(dev, cmd, sizeof(cmd), NULL, 0U);
+    err = ek_spi_write(&flash->spi, cmd, sizeof(cmd));
     if (err < 0) return err;
 
-    return _flash_wait_busy(dev, wait_loops);
+    return _flash_wait_busy(flash, wait_loops);
 }
 
-static int _flash_erase_sector(bsp_spi_flash_dev_t *dev, uint32_t addr)
+static int _flash_erase_sector(bsp_spi_flash_dev_t *flash, uint32_t addr)
 {
-    return _flash_erase_unit(dev, addr, CMD_SECTOR_ERASE, BSP_SPI_FLASH_SECTOR_SIZE, FLASH_ERASE_WAIT_LOOPS);
+    return _flash_erase_unit(flash, addr, CMD_SECTOR_ERASE, BSP_SPI_FLASH_SECTOR_SIZE, FLASH_ERASE_WAIT_LOOPS);
 }
 
-static int _flash_erase_block64k(bsp_spi_flash_dev_t *dev, uint32_t addr)
+static int _flash_erase_block64k(bsp_spi_flash_dev_t *flash, uint32_t addr)
 {
-    return _flash_erase_unit(dev, addr, CMD_BLOCK_ERASE_64K, BSP_SPI_FLASH_BLOCK64K_SIZE, FLASH_ERASE_WAIT_LOOPS * 2U);
+    return _flash_erase_unit(
+        flash, addr, CMD_BLOCK_ERASE_64K, BSP_SPI_FLASH_BLOCK64K_SIZE, FLASH_ERASE_WAIT_LOOPS * 2U);
 }
 
-static int _flash_page_program(bsp_spi_flash_dev_t *dev, uint32_t addr, const uint8_t *data, size_t len)
+static int _flash_page_program(bsp_spi_flash_dev_t *flash, uint32_t addr, const uint8_t *data, size_t len)
 {
-    int err = _flash_write_enable(dev);
+    int err = _flash_write_enable(flash);
     if (err < 0) return err;
 
-    // 单次 xfer 内保持 CS 拉低连续发出 4 字节指令+地址与最多 256 字节页数据
-    uint8_t frame[4U + BSP_SPI_FLASH_PAGE_SIZE];
-    frame[0] = CMD_PAGE_PROGRAM;
-    frame[1] = (uint8_t)(addr >> 16U);
-    frame[2] = (uint8_t)(addr >> 8U);
-    frame[3] = (uint8_t)(addr);
-    memcpy(&frame[4], data, len);
-
-    err = _flash_xfer(dev, frame, 4U + len, NULL, 0U);
+    // 借助两段 SPI 传输在单次片选期间零拷贝连续发送指令头与页数据
+    uint8_t cmd[4] = {
+        CMD_PAGE_PROGRAM,
+        (uint8_t)(addr >> 16U),
+        (uint8_t)(addr >> 8U),
+        (uint8_t)(addr),
+    };
+    err = ek_spi_write_then_write(&flash->spi, cmd, sizeof(cmd), data, len);
     if (err < 0) return err;
 
-    return _flash_wait_busy(dev, FLASH_PROG_WAIT_LOOPS);
+    return _flash_wait_busy(flash, FLASH_PROG_WAIT_LOOPS);
 }
 
-static int _flash_open(void *node_priv, int flags, void **file_priv)
+static int _flash_open(ek_dev_t *dev, int flags)
 {
     __EK_UNUSED(flags);
-    bsp_spi_flash_dev_t *dev = (bsp_spi_flash_dev_t *)node_priv;
-    if (!dev) return -EINVAL;
+    bsp_spi_flash_dev_t *flash = EK_CONTAINER_OF(dev, bsp_spi_flash_dev_t, dev);
+    return _flash_probe(flash);
+}
 
-    int err = _flash_probe(dev);
-    if (err < 0) return err;
-
-    *file_priv = dev;
+static int _flash_close(ek_dev_t *dev)
+{
+    __EK_UNUSED(dev);
     return 0;
 }
 
-static int _flash_close(void *file_priv)
+static ssize_t _flash_read(ek_dev_t *dev, void *buf, size_t count, ek_off_t *offset, int flags)
 {
-    __EK_UNUSED(file_priv);
-    return 0;
-}
-
-static ssize_t _flash_read(void *file_priv, void *buf, size_t count, ek_off_t *offset)
-{
-    bsp_spi_flash_dev_t *dev = (bsp_spi_flash_dev_t *)file_priv;
-    if (!dev || !dev->probed || !offset) return -EINVAL;
+    __EK_UNUSED(flags);
+    bsp_spi_flash_dev_t *flash = EK_CONTAINER_OF(dev, bsp_spi_flash_dev_t, dev);
+    if (!flash->probed || !offset) return -EINVAL;
     if (count == 0U) return 0;
-    if (!buf) return -EINVAL;
+    if (!buf || *offset < 0) return -EINVAL;
 
-    if (*offset < 0) return -EINVAL;
     uint32_t pos = (uint32_t)(*offset);
-    if (pos >= dev->capacity) return 0;
+    if (pos >= flash->capacity) return 0;
 
-    size_t avail = (size_t)(dev->capacity - pos);
-    size_t to_read = count < avail ? count : avail;
+    size_t to_read = EK_MIN(count, (size_t)(flash->capacity - pos));
 
     uint8_t cmd[4] = {
         CMD_READ_DATA,
@@ -179,26 +178,25 @@ static ssize_t _flash_read(void *file_priv, void *buf, size_t count, ek_off_t *o
         (uint8_t)(pos >> 8U),
         (uint8_t)(pos),
     };
-    int err = _flash_xfer(dev, cmd, sizeof(cmd), (uint8_t *)buf, to_read);
+    int err = ek_spi_write_then_read(&flash->spi, cmd, sizeof(cmd), buf, to_read);
     if (err < 0) return err;
 
     *offset += (ek_off_t)to_read;
     return (ssize_t)to_read;
 }
 
-static ssize_t _flash_write(void *file_priv, const void *buf, size_t count, ek_off_t *offset)
+static ssize_t _flash_write(ek_dev_t *dev, const void *buf, size_t count, ek_off_t *offset, int flags)
 {
-    bsp_spi_flash_dev_t *dev = (bsp_spi_flash_dev_t *)file_priv;
-    if (!dev || !dev->probed || !offset) return -EINVAL;
+    __EK_UNUSED(flags);
+    bsp_spi_flash_dev_t *flash = EK_CONTAINER_OF(dev, bsp_spi_flash_dev_t, dev);
+    if (!flash->probed || !offset) return -EINVAL;
     if (count == 0U) return 0;
-    if (!buf) return -EINVAL;
+    if (!buf || *offset < 0) return -EINVAL;
 
-    if (*offset < 0) return -EINVAL;
     uint32_t pos = (uint32_t)(*offset);
-    if (pos >= dev->capacity) return -ENOSPC;
+    if (pos >= flash->capacity) return -ENOSPC;
 
-    size_t avail = (size_t)(dev->capacity - pos);
-    size_t to_write = count < avail ? count : avail;
+    size_t to_write = EK_MIN(count, (size_t)(flash->capacity - pos));
     const uint8_t *src = (const uint8_t *)buf;
     size_t written = 0U;
 
@@ -209,7 +207,7 @@ static ssize_t _flash_write(void *file_priv, const void *buf, size_t count, ek_o
         size_t chunk = to_write - written;
         if (chunk > page_rem) chunk = page_rem;
 
-        int err = _flash_page_program(dev, cur, src + written, chunk);
+        int err = _flash_page_program(flash, cur, src + written, chunk);
         if (err < 0)
         {
             if (written > 0U)
@@ -227,10 +225,10 @@ static ssize_t _flash_write(void *file_priv, const void *buf, size_t count, ek_o
     return (ssize_t)written;
 }
 
-static ek_off_t _flash_lseek(void *file_priv, ek_off_t offset, int whence, ek_off_t *current)
+static ek_off_t _flash_lseek(ek_dev_t *dev, ek_off_t offset, int whence, ek_off_t *current)
 {
-    bsp_spi_flash_dev_t *dev = (bsp_spi_flash_dev_t *)file_priv;
-    if (!dev || !dev->probed || !current) return -EINVAL;
+    bsp_spi_flash_dev_t *flash = EK_CONTAINER_OF(dev, bsp_spi_flash_dev_t, dev);
+    if (!flash->probed || !current) return -EINVAL;
 
     ek_off_t base = 0;
     switch (whence)
@@ -242,23 +240,23 @@ static ek_off_t _flash_lseek(void *file_priv, ek_off_t offset, int whence, ek_of
             base = *current;
             break;
         case SEEK_END:
-            base = (ek_off_t)dev->capacity;
+            base = (ek_off_t)flash->capacity;
             break;
         default:
             return -EINVAL;
     }
 
     ek_off_t target = base + offset;
-    if (target < 0 || target > (ek_off_t)dev->capacity) return -EINVAL;
+    if (target < 0 || target > (ek_off_t)flash->capacity) return -EINVAL;
 
     *current = target;
     return target;
 }
 
-static int _flash_ioctl(void *file_priv, uint32_t request, void *arg)
+static int _flash_ioctl(ek_dev_t *dev, uint32_t request, void *arg)
 {
-    bsp_spi_flash_dev_t *dev = (bsp_spi_flash_dev_t *)file_priv;
-    if (!dev || !dev->probed) return -EINVAL;
+    bsp_spi_flash_dev_t *flash = EK_CONTAINER_OF(dev, bsp_spi_flash_dev_t, dev);
+    if (!flash->probed) return -EINVAL;
 
     switch (request)
     {
@@ -266,8 +264,8 @@ static int _flash_ioctl(void *file_priv, uint32_t request, void *arg)
             {
                 if (!arg) return -EINVAL;
                 bsp_spi_flash_info_t *info = (bsp_spi_flash_info_t *)arg;
-                info->jedec_id = dev->jedec_id;
-                info->capacity = dev->capacity;
+                info->jedec_id = flash->jedec_id;
+                info->capacity = flash->capacity;
                 info->sector_size = BSP_SPI_FLASH_SECTOR_SIZE;
                 info->page_size = BSP_SPI_FLASH_PAGE_SIZE;
                 return 0;
@@ -276,14 +274,14 @@ static int _flash_ioctl(void *file_priv, uint32_t request, void *arg)
             {
                 if (!arg) return -EINVAL;
                 uint32_t addr = *(const uint32_t *)arg;
-                return _flash_erase_sector(dev, addr);
+                return _flash_erase_sector(flash, addr);
             }
         case BSP_SPI_FLASH_IOCTL_ERASE_RANGE:
             {
                 if (!arg) return -EINVAL;
                 const bsp_spi_flash_erase_t *req = (const bsp_spi_flash_erase_t *)arg;
                 if (req->size == 0U) return 0;
-                if (req->addr >= dev->capacity || req->size > (size_t)(dev->capacity - req->addr)) return -EINVAL;
+                if (req->addr >= flash->capacity || req->size > (size_t)(flash->capacity - req->addr)) return -EINVAL;
 
                 uint32_t start = req->addr & ~(BSP_SPI_FLASH_SECTOR_SIZE - 1U);
                 uint32_t end = req->addr + (uint32_t)req->size;
@@ -292,13 +290,13 @@ static int _flash_ioctl(void *file_priv, uint32_t request, void *arg)
                 {
                     if ((cur & (BSP_SPI_FLASH_BLOCK64K_SIZE - 1U)) == 0U && (end - cur) >= BSP_SPI_FLASH_BLOCK64K_SIZE)
                     {
-                        int err = _flash_erase_block64k(dev, cur);
+                        int err = _flash_erase_block64k(flash, cur);
                         if (err < 0) return err;
                         cur += BSP_SPI_FLASH_BLOCK64K_SIZE;
                     }
                     else
                     {
-                        int err = _flash_erase_sector(dev, cur);
+                        int err = _flash_erase_sector(flash, cur);
                         if (err < 0) return err;
                         cur += BSP_SPI_FLASH_SECTOR_SIZE;
                     }
@@ -307,21 +305,21 @@ static int _flash_ioctl(void *file_priv, uint32_t request, void *arg)
             }
         case BSP_SPI_FLASH_IOCTL_ERASE_CHIP:
             {
-                int err = _flash_write_enable(dev);
+                int err = _flash_write_enable(flash);
                 if (err < 0) return err;
 
                 uint8_t cmd = CMD_CHIP_ERASE;
-                err = _flash_xfer(dev, &cmd, 1U, NULL, 0U);
+                err = ek_spi_write(&flash->spi, &cmd, 1U);
                 if (err < 0) return err;
 
-                return _flash_wait_busy(dev, FLASH_ERASE_WAIT_LOOPS * 10U);
+                return _flash_wait_busy(flash, FLASH_ERASE_WAIT_LOOPS * 10U);
             }
         default:
             return -ENOTSUP;
     }
 }
 
-static const ek_vfs_ops_t s_flash_vfs_ops = {
+static const ek_dev_ops_t s_flash_dev_ops = {
     .open = _flash_open,
     .read = _flash_read,
     .write = _flash_write,
@@ -330,6 +328,25 @@ static const ek_vfs_ops_t s_flash_vfs_ops = {
     .close = _flash_close,
 };
 
-EK_DEFINE_VFS_BUS_DEV(s_spi_flash0, BSP_SPI4_BUS_NAME, BSP_SPI_FLASH_DEV_NAME, &s_flash_vfs_ops, &s_flash0_dev);
+#    if EKCFG_STATIC_ALLOC == 1
+static int _static_alloc_init_flash0(void)
+{
+    ek_spi_bus_t *bus = ek_spi_bus_find(BSP_SPI4_BUS_NAME);
+    if (!bus) return -ENODEV;
 
-#endif /* EKCFG_VFS == 1 */
+    static const ek_spi_cfg_t cfg = {
+        .max_hz = BSP_SPI_FLASH_MAX_HZ,
+        .mode = EK_SPI_MODE_0,
+        .bits_per_word = 8U,
+    };
+
+    int err = ek_spi_dev_init(&s_flash0.spi, bus, BSP_SPI4_CS_FLASH, &cfg);
+    if (err < 0) return err;
+
+    return ek_dev_register(&s_flash0.dev, BSP_SPI_FLASH_DEV_NAME, &s_flash_dev_ops, NULL, EK_DEV_FLAG_NONE);
+}
+
+EK_STATIC_ALLOC_REGISTER(flash0, EK_STATIC_ALLOC_ORDER_DEV, _static_alloc_init_flash0);
+#    endif
+
+#endif /* EKCFG_DEV == 1 */

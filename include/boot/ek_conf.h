@@ -48,10 +48,11 @@
 
 #define EKCFG_STR (0)
 #define EKCFG_STR_VIEW (0)
-#define EKCFG_LIST (0)
+#define EKCFG_LIST (1)
 #define EKCFG_VEC (0)
 #define EKCFG_RINGBUF (1)
 #define EKCFG_RINGBUF_SPSC (1)
+#define EKCFG_STREAMBUF (1)
 #define EKCFG_STACK (0)
 #define EKCFG_BITSTREAM (0)
 #define EKCFG_SNAPSHOT (0)
@@ -64,6 +65,12 @@
 #define EKCFG_EVOKE (0)
 #define EKCFG_PICOTHREAD (0)
 #define EKCFG_RTOS (0)
+
+/* ========================================================================
+ * 设备与总线框架 (dev)
+ * ======================================================================== */
+
+#define EKCFG_DEV (1)
 
 /* ========================================================================
  * VFS 虚拟文件系统

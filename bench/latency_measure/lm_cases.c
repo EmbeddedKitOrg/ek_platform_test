@@ -9,7 +9,7 @@
 #include "ek/os/barrier.h"
 #include "ek/os/condvar.h"
 #include "ek/os/kernel.h"
-#include "ek/os/kfifo.h"
+#include "ek/os/fifo.h"
 #include "ek/os/msgq.h"
 #include "ek/os/mutex.h"
 #include "ek/os/sem.h"
@@ -615,16 +615,16 @@ static void _bench_barrier(uint32_t iters)
     lm_stats_report("barrier.wait (2 thr release)", &s_bar2_stats);
 }
 
-/* ---------- 8. kfifo ---------- */
+/* ---------- 8. fifo ---------- */
 
 typedef struct
 {
-    ek_os_kfifo_node_t node;
+    ek_os_fifo_node_t node;
     uint32_t val;
-} lm_kfifo_item_t;
+} lm_fifo_item_t;
 
-static ek_os_kfifo_t *s_fifo;
-static lm_kfifo_item_t s_fifo_item;
+static ek_os_fifo_t *s_fifo;
+static lm_fifo_item_t s_fifo_item;
 static volatile uint32_t s_fifo_t0;
 static volatile uint32_t s_fifo_iters;
 static lm_stats_t s_fifo_ho_stats;
@@ -636,7 +636,7 @@ static void *_lm_fifo_waiter(void *arg)
     void *out = NULL;
     for (uint32_t i = 0U; i < total; i++)
     {
-        (void)ek_os_kfifo_get(s_fifo, &out, EK_OS_FOREVER);
+        (void)ek_os_fifo_get(s_fifo, &out, EK_OS_FOREVER);
         uint32_t t1 = lm_now_cycles();
         if (i >= LM_WARMUP_ITERS)
         {
@@ -646,7 +646,7 @@ static void *_lm_fifo_waiter(void *arg)
     return NULL;
 }
 
-static void _bench_kfifo(uint32_t iters)
+static void _bench_fifo(uint32_t iters)
 {
     lm_stats_t st_put;
     lm_stats_t st_peek;
@@ -656,22 +656,22 @@ static void _bench_kfifo(uint32_t iters)
     lm_stats_init(&st_get);
     lm_stats_init(&s_fifo_ho_stats);
 
-    s_fifo = ek_os_kfifo_create();
+    s_fifo = ek_os_fifo_create();
     s_fifo_item.val = 0x12345678U;
     void *out = NULL;
 
     for (uint32_t i = 0U; i < LM_WARMUP_ITERS + iters; i++)
     {
         uint32_t t0 = lm_now_cycles();
-        ek_os_kfifo_put(s_fifo, &s_fifo_item);
+        ek_os_fifo_put(s_fifo, &s_fifo_item);
         uint32_t t1 = lm_now_cycles();
 
         uint32_t t2 = lm_now_cycles();
-        ek_os_kfifo_peek(s_fifo, &out);
+        ek_os_fifo_peek(s_fifo, &out);
         uint32_t t3 = lm_now_cycles();
 
         uint32_t t4 = lm_now_cycles();
-        ek_os_kfifo_get(s_fifo, &out, 0);
+        ek_os_fifo_get(s_fifo, &out, 0);
         uint32_t t5 = lm_now_cycles();
 
         if (i >= LM_WARMUP_ITERS)
@@ -688,17 +688,17 @@ static void _bench_kfifo(uint32_t iters)
     for (uint32_t i = 0U; i < s_fifo_iters; i++)
     {
         s_fifo_t0 = lm_now_cycles();
-        ek_os_kfifo_put(s_fifo, &s_fifo_item);
+        ek_os_fifo_put(s_fifo, &s_fifo_item);
     }
 
     ek_os_thread_join(tid, EK_OS_FOREVER, NULL);
-    ek_os_kfifo_destroy(s_fifo);
+    ek_os_fifo_destroy(s_fifo);
     s_fifo = NULL;
 
-    lm_stats_report("kfifo.put (no waiter)", &st_put);
-    lm_stats_report("kfifo.peek", &st_peek);
-    lm_stats_report("kfifo.get (no block)", &st_get);
-    lm_stats_report("kfifo.put -> direct handoff", &s_fifo_ho_stats);
+    lm_stats_report("fifo.put (no waiter)", &st_put);
+    lm_stats_report("fifo.peek", &st_peek);
+    lm_stats_report("fifo.get (no block)", &st_get);
+    lm_stats_report("fifo.put -> direct handoff", &s_fifo_ho_stats);
 }
 
 /* ---------- 9. msgq (16B) ---------- */
@@ -814,7 +814,7 @@ void lm_run_all_cases(uint32_t iters)
     _bench_mutex(iters);
     _bench_condvar(iters);
     _bench_barrier(iters);
-    _bench_kfifo(iters);
+    _bench_fifo(iters);
     _bench_msgq(iters);
     _bench_heap(iters);
 }
