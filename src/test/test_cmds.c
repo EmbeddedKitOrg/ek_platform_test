@@ -163,6 +163,41 @@ static int _cmd_test_fpu(int argc, char *argv[], void *sh)
 EK_DEFINE_SHELL_CMD(test_fpu, _cmd_test_fpu);
 #    endif
 
+#    if defined(__arm__) || defined(__thumb__)
+// 主动触发 HardFault 验证 coredump：用法 test_hardfault [udf|bus|null]
+static int _cmd_test_hardfault(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(sh);
+    const char *mode = (argc > 1) ? argv[1] : "udf";
+
+    if (strcmp(mode, "bus") == 0)
+    {
+        ek_printf("triggering bus fault (read 0xDEADBEE0)..." CRLF);
+        volatile uint32_t val = *(const volatile uint32_t *)0xDEADBEE0U;
+        __EK_UNUSED(val);
+    }
+    else if (strcmp(mode, "null") == 0)
+    {
+        ek_printf("triggering null jump fault..." CRLF);
+        void (*fn)(void) = NULL;
+        fn();
+    }
+    else if (strcmp(mode, "udf") == 0)
+    {
+        ek_printf("triggering undefined instruction fault (udf #0)..." CRLF);
+        __EK_ASM("udf #0");
+    }
+    else
+    {
+        ek_printf("usage: test_hardfault [udf|bus|null]" CRLF);
+        return -EINVAL;
+    }
+
+    return 0;
+}
+EK_DEFINE_SHELL_CMD(test_hardfault, _cmd_test_hardfault);
+#    endif
+
 // 默认跑完所有快速无外设测试；传入 "os" 时额外执行完整 RTOS 套件
 static int _cmd_test_all(int argc, char *argv[], void *sh)
 {
