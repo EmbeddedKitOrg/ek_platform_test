@@ -152,6 +152,17 @@ static int _cmd_test_os_conf(int argc, char *argv[], void *sh)
 }
 EK_DEFINE_SHELL_CMD(test_os_conf, _cmd_test_os_conf);
 
+#    if (EKCFG_RTOS == 1) && (EKCFG_OS_KERNEL_TIMESLICE == 1)
+static int _cmd_test_timeslice(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(argc);
+    __EK_UNUSED(argv);
+    __EK_UNUSED(sh);
+    return timeslice_test_run();
+}
+EK_DEFINE_SHELL_CMD(test_timeslice, _cmd_test_timeslice);
+#    endif
+
 #    if defined(__ARM_FP) && (__ARM_FP != 0)
 static int _cmd_test_fpu(int argc, char *argv[], void *sh)
 {

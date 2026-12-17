@@ -256,9 +256,14 @@ static void _mutex_test(void)
     s_mtx_locked = false;
     int holder_tid = ek_os_thread_create("mtx_holder", _mtx_holder, NULL, PRIO_LOW, TEST_STACK);
     ek_os_thread_sleep(5000);
-    OS_CHECK(s_mtx_locked, "holder acquired mutex");
-    OS_CHECK(ek_os_mutex_trylock(s_mtx) == -EAGAIN, "trylock on held mutex returns -EAGAIN");
-    OS_CHECK(ek_os_mutex_lock(s_mtx, 0) == -EAGAIN, "non-blocking lock on held returns -EAGAIN");
+    bool locked_ok = s_mtx_locked;
+    int try_err = ek_os_mutex_trylock(s_mtx);
+    int nb_err = ek_os_mutex_lock(s_mtx, 0);
+    if (try_err == 0) ek_os_mutex_unlock(s_mtx);
+    if (nb_err == 0) ek_os_mutex_unlock(s_mtx);
+    OS_CHECK(locked_ok, "holder acquired mutex");
+    OS_CHECK(try_err == -EAGAIN, "trylock on held mutex returns -EAGAIN");
+    OS_CHECK(nb_err == -EAGAIN, "non-blocking lock on held returns -EAGAIN");
     OS_CHECK(ek_os_thread_join(holder_tid, -1, NULL) == 0, "join mutex holder");
     OS_CHECK(!s_mtx_locked, "holder released mutex");
 
