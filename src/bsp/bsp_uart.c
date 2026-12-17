@@ -25,7 +25,7 @@ void bsp_uart_init(void)
 
     // USART Init
     usart_deinit(BSP_UART);
-    usart_baudrate_set(BSP_UART, 115200U);
+    usart_baudrate_set(BSP_UART, BSP_UART_BAUDRATE);
     usart_parity_config(BSP_UART, USART_PM_NONE);
     usart_word_length_set(BSP_UART, USART_WL_8BIT);
     usart_stop_bit_set(BSP_UART, USART_STB_1BIT);
@@ -357,7 +357,14 @@ static const ek_serial_ops_t s_uart0_ops = {
 };
 
 static ek_serial_t s_uart0 = {
-    .cfg = EK_SERIAL_CFG_DEFAULT,
+    .cfg =
+        {
+            .baudrate = BSP_UART_BAUDRATE,
+            .data_bits = 8U,
+            .stop_bits = EK_SERIAL_STOP_1,
+            .parity = EK_SERIAL_PARITY_NONE,
+            .flow = EK_SERIAL_FLOW_NONE,
+        },
 };
 
 EK_DEFINE_DEV_SERIAL(&s_uart0,

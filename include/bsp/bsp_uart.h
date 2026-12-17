@@ -4,6 +4,7 @@
 #include "main.h"
 
 #define BSP_UART             USART0
+#define BSP_UART_BAUDRATE    (500000U)
 #define BSP_UART_RCU         RCU_USART0
 #define BSP_UART_TX_PORT     GPIOA
 #define BSP_UART_RX_PORT     GPIOA

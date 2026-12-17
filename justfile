@@ -1,7 +1,7 @@
 chip := "GD32F470ZG"
 speed := "4000"
 port := "/dev/ttyACM0"
-baud := "115200"
+baud := "500000"
 
 alias c := clean
 alias b := build
