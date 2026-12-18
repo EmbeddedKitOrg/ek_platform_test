@@ -1,6 +1,7 @@
 #include "test.h"
 #include "ek/vfs/vfs_core.h"
 #include "ek/mem/static_alloc.h"
+#include "ek/core/err.h"
 #include "ek/core/log.h"
 
 EK_LOG_MODULE(__FILE_NAME__, EK_LOG_LEVEL_NONE);
@@ -17,28 +18,28 @@ void vfs_test(void)
     ek_vfs_ops_t ops = { 0 };
 
     err = ek_static_alloc_get_init_error();
-    if (err < 0) EK_LOG_ERROR("static allocation: %s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("static allocation: %s (%d).", ek_errname(err), err);
 
     err = ek_vfs_open("/dev/dt/eeprom", O_RDONLY);
-    if (err < 0) EK_LOG_ERROR("static bus device open: %s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("static bus device open: %s (%d).", ek_errname(err), err);
     else ek_vfs_close(err);
 
     err = ek_vfs_register("/dev/a", EK_VFS_DEV, &ops, NULL);
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
     err = ek_vfs_register("/dev/a", EK_VFS_DEV, &ops, NULL);
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
 
     err = ek_vfs_register("/dev/b", EK_VFS_DEV, &ops, NULL);
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
 
     err = ek_vfs_register("/dev/c", EK_VFS_DEV, &ops, NULL);
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
 
     err = ek_vfs_register("/dev/d/e/f", EK_VFS_DEV, &ops, NULL);
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
 
     err = ek_vfs_register("/fs", EK_VFS_DEV, &ops, NULL);
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
 
     EK_LOG_INFO("OK");
 
@@ -49,7 +50,7 @@ void vfs_test(void)
     printf("%s\n", buf);
 
     err = ek_vfs_unregister("/");
-    if (err < 0) EK_LOG_ERROR("%s.", strerror(-err));
+    if (err < 0) EK_LOG_ERROR("%s (%d).", ek_errname(err), err);
 
     // 自底向上注销本次测试动态创建的节点，确保用例可反复运行且不耗尽节点池
     static const char *const cleanup_paths[] = {
@@ -58,7 +59,7 @@ void vfs_test(void)
     for (size_t i = 0U; i < sizeof(cleanup_paths) / sizeof(cleanup_paths[0]); i++)
     {
         err = ek_vfs_unregister(cleanup_paths[i]);
-        if (err < 0) EK_LOG_ERROR("unregister %s: %s.", cleanup_paths[i], strerror(-err));
+        if (err < 0) EK_LOG_ERROR("unregister %s: %s (%d).", cleanup_paths[i], ek_errname(err), err);
     }
 
     EK_LOG_INFO("available node: %d", ek_vfs_node_avail());
