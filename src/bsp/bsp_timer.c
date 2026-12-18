@@ -3,7 +3,7 @@
 #include "ek/core/arch.h"
 #include "ek/core/log.h"
 
-#if EKCFG_RTOS == 1 && EKCFG_OS_ISR_WORKQ == 1
+#if EKCFG_OS == 1 && EKCFG_OS_ISR_WORKQ == 1
 #    include "ek/os/workq.h"
 #endif
 
@@ -40,7 +40,7 @@ void bsp_schedule_timer_set_once(uint16_t tick)
     timer_enable(BSP_SCHEDULE_TIMER);
 }
 
-#if EKCFG_RTOS == 1 && EKCFG_OS_ISR_WORKQ == 1
+#if EKCFG_OS == 1 && EKCFG_OS_ISR_WORKQ == 1
 static bool _schedule_timer_top(void)
 {
     if (timer_interrupt_flag_get(BSP_SCHEDULE_TIMER, TIMER_INT_FLAG_UP) == RESET) return false;

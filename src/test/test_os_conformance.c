@@ -5,7 +5,7 @@
 
 #include "test.h"
 
-#if EKCFG_RTOS == 1 && !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE)
+#if EKCFG_OS == 1 && !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE)
 
 #    include "ek/core/arch.h"
 #    include "ek/os/barrier.h"
@@ -1314,4 +1314,4 @@ int os_conformance_test(void)
     return 0;
 }
 
-#endif /* EKCFG_RTOS == 1 && !EK_RUN_THREAD_METRIC && !EK_RUN_LATENCY_MEASURE */
+#endif /* EKCFG_OS == 1 && !EK_RUN_THREAD_METRIC && !EK_RUN_LATENCY_MEASURE */

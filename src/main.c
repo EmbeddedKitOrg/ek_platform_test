@@ -28,7 +28,7 @@ int main(void)
     // shell_test();
     EK_LOG_INFO("Mode:(%s)", ek_build_mode_str());
 
-#if EKCFG_RTOS == 1
+#if EKCFG_OS == 1
     EK_LOG_INFO("main: entering RTOS");
 
     {

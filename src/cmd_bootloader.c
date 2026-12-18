@@ -10,7 +10,7 @@
 #    include "ek/shell/shell.h"
 #    include "ek/vfs/vfs_core.h"
 
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
 #        include "ek/os/kernel.h"
 #        include "ek/os/thread.h"
 #    endif
@@ -74,7 +74,7 @@ static uint16_t _crc16_xmodem(const uint8_t *data, size_t len)
 
 static void _delay_ms(uint32_t ms)
 {
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
     ek_os_thread_sleep(EK_OS_MSEC(ms));
 #    else
     for (volatile uint32_t i = 0U; i < ms * 10000U; i++)
@@ -102,7 +102,7 @@ static int _uart_read_exact(int fd, uint8_t *buf, size_t len, uint32_t byte_time
     if (len == 0U) return 0;
 
     size_t got = 0U;
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
     uint64_t last_rx = ek_os_kernel_time();
     uint64_t limit = (uint64_t)EK_OS_MSEC(byte_timeout_ms);
     while (got < len)
@@ -145,7 +145,7 @@ static int _uart_read_byte(int fd, uint8_t *out, uint32_t timeout_ms)
 static void _uart_drain(int fd, uint32_t quiet_ms)
 {
     uint8_t dummy[32];
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
     uint64_t last_rx = ek_os_kernel_time();
     uint64_t limit = (uint64_t)EK_OS_MSEC(quiet_ms);
     for (;;)

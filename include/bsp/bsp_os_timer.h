@@ -9,7 +9,7 @@
 #include "main.h"
 #include "ek/conf_internal.h"
 
-#if EKCFG_RTOS == 1
+#if EKCFG_OS == 1
 
 #    include "ek/os/kernel.h"
 
@@ -23,6 +23,6 @@
  */
 extern const ek_os_timer_ops_t g_bsp_os_timer_ops;
 
-#endif /* EKCFG_RTOS == 1 */
+#endif /* EKCFG_OS == 1 */
 
 #endif /* BSP_OS_TIMER_H */

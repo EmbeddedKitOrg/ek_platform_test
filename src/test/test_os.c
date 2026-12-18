@@ -5,7 +5,7 @@
 
 #include "test.h"
 
-#if EKCFG_RTOS == 1
+#if EKCFG_OS == 1
 
 #    include "ek/core/arch.h"
 #    include "ek/os/barrier.h"
@@ -1832,4 +1832,4 @@ int workq_test_run(void)
     return 0;
 }
 
-#endif /* EKCFG_RTOS == 1 */
+#endif /* EKCFG_OS == 1 */

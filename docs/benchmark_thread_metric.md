@@ -1,7 +1,7 @@
 # ek_platform Thread-Metric RTOS 基准测试报告
 
 > 测试日期：2026-11-22  
-> 测试对象：`lib/ek_platform` 内置无滴答 RTOS 内核（`EKCFG_RTOS == 1`）
+> 测试对象：`lib/ek_platform` 内置无滴答 RTOS 内核（`EKCFG_OS == 1`）
 
 ---
 

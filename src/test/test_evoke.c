@@ -1,7 +1,7 @@
 #include "test.h"
 #include "ek/sched/evoke.h"
 
-#if EKCFG_RTOS == 0 && EKCFG_EVOKE == 1
+#if EKCFG_OS == 0 && EKCFG_EVOKE == 1
 
 EK_LOG_FILE_TAG("test_evoke.c");
 

@@ -64,7 +64,7 @@
 
 #define EKCFG_EVOKE (0)
 #define EKCFG_PICOTHREAD (0)
-#define EKCFG_RTOS (0)
+#define EKCFG_OS (0)
 
 /* ========================================================================
  * 设备与总线框架 (dev)

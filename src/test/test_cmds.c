@@ -3,11 +3,11 @@
 /*
  * 将与 RTOS 兼容的测试用例注册为 Shell 命令。
  * 以下模块与当前模式不兼容或属于独立隔离镜像，未在此注册：
- * - evoke_test: 与 EKCFG_RTOS == 1 编译期互斥
+ * - evoke_test: 与 EKCFG_OS == 1 编译期互斥
  * - picothread_test_init: 裸机协作微线程调度器，依赖主循环轮询 ek_pt_schedule()
  * - os_stackoverflow_test: 需覆写弱钩子并主动破坏测试栈，保留在 EK_TEST_STACKOVERFLOW 独立构建中
  */
-#if EKCFG_RTOS == 1 && EKCFG_SHELL == 1 && !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE) && \
+#if EKCFG_OS == 1 && EKCFG_SHELL == 1 && !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE) && \
     !defined(EK_RUN_STACKOVERFLOW_TEST)
 
 #    include "ek/core/io.h"
@@ -152,7 +152,7 @@ static int _cmd_test_os_conf(int argc, char *argv[], void *sh)
 }
 EK_DEFINE_SHELL_CMD(test_os_conf, _cmd_test_os_conf);
 
-#    if (EKCFG_RTOS == 1) && (EKCFG_OS_KERNEL_TIMESLICE == 1)
+#    if (EKCFG_OS == 1) && (EKCFG_OS_KERNEL_TIMESLICE == 1)
 static int _cmd_test_timeslice(int argc, char *argv[], void *sh)
 {
     __EK_UNUSED(argc);
@@ -161,6 +161,34 @@ static int _cmd_test_timeslice(int argc, char *argv[], void *sh)
     return timeslice_test_run();
 }
 EK_DEFINE_SHELL_CMD(test_timeslice, _cmd_test_timeslice);
+#    endif
+
+#    if EKCFG_SHELL_CMD_THREAD == 1
+// 验证 Shell 命令线程化与两段式 Ctrl+C：用法 test_ctrlc [sleep|spin]
+static int _cmd_test_ctrlc(int argc, char *argv[], void *sh)
+{
+    bool spin = (argc > 1 && strcmp(argv[1], "spin") == 0);
+    if (spin)
+    {
+        ek_printf("spin loop started (ignore soft cancel; press Ctrl+C twice to force abort)..." CRLF);
+        for (;;)
+        {
+        }
+    }
+
+    ek_printf("sleep loop started (press Ctrl+C once to interrupt cleanly)..." CRLF);
+    for (int i = 1;; i++)
+    {
+        ek_printf("tick %d" CRLF, i);
+        int err = ek_os_thread_sleep(EK_OS_SEC(1));
+        if (err == -EINTR || ek_shell_is_cancelled(sh))
+        {
+            ek_printf("caught Ctrl+C (err=%d), cleaned up and exiting." CRLF, err);
+            return -EINTR;
+        }
+    }
+}
+EK_DEFINE_SHELL_CMD(test_ctrlc, _cmd_test_ctrlc);
 #    endif
 
 #    if defined(__ARM_FP) && (__ARM_FP != 0)

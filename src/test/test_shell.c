@@ -7,7 +7,7 @@
 #    include "ek/shell/shell.h"
 #    include "ek/vfs/vfs_core.h"
 
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
 #        include "ek/os/kernel.h"
 #        include "ek/os/thread.h"
 #    endif
@@ -42,7 +42,7 @@ static void _shell_run(void)
     while (1)
     {
         int n = ek_shell_step(buf, sizeof(buf));
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
         if (n <= 0)
         {
             ek_os_thread_sleep(EK_OS_MSEC(5));
@@ -53,7 +53,7 @@ static void _shell_run(void)
     }
 }
 
-#    if EKCFG_RTOS == 1
+#    if EKCFG_OS == 1
 
 static void *_shell_thread(void *arg)
 {
@@ -81,7 +81,7 @@ void shell_test(void)
     _shell_run();
 }
 
-#    endif /* EKCFG_RTOS == 1 */
+#    endif /* EKCFG_OS == 1 */
 
 #else
 

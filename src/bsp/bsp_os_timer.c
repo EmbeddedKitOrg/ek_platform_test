@@ -1,6 +1,6 @@
 #include "bsp_os_timer.h"
 
-#if EKCFG_RTOS == 1
+#if EKCFG_OS == 1
 
 #    include "ek/core/arch.h"
 #    include "ek/core/export.h"
@@ -142,4 +142,4 @@ const ek_os_timer_ops_t g_bsp_os_timer_ops = {
     .set_timeout = _os_set_timeout_us,
 };
 
-#endif /* EKCFG_RTOS == 1 */
+#endif /* EKCFG_OS == 1 */
