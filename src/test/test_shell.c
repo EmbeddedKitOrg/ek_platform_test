@@ -25,12 +25,22 @@ static void _shell_run(void)
     }
 #    endif
 
-    // RTOS 下需要非阻塞读取输入流，避免无输入时占用全部 CPU 无法调度其它线程
-    int in_fd = ek_vfs_open("/dev/uart0", O_RDONLY | O_NONBLOCK);
-    if (in_fd < 0)
+    bool blocking_in = false;
+#    if EKCFG_OS == 1
+    // RTOS 下以阻塞模式打开串口：无输入时挂起在串口 rx_sem 上实现零轮询，
+    // 串口收到数据或前台命令退出（ek_os_thread_interrupt 唤醒）时立刻返回
+    int in_fd = ek_vfs_open("/dev/uart0", O_RDONLY);
+    if (in_fd >= 0)
+    {
+        blocking_in = true;
+    }
+    else
     {
         in_fd = EK_VFS_STDIN;
     }
+#    else
+    int in_fd = EK_VFS_STDIN;
+#    endif
 
     ek_shell_cfg_t cfg = {
         .in_fd = in_fd,
@@ -43,11 +53,13 @@ static void _shell_run(void)
     {
         int n = ek_shell_step(buf, sizeof(buf));
 #    if EKCFG_OS == 1
-        if (n <= 0)
+        // 仅在退化为非阻塞 stdin 或读取出错时短暂让出 CPU，阻塞模式正常路径零轮询
+        if ((!blocking_in && n <= 0) || n < 0)
         {
             ek_os_thread_sleep(EK_OS_MSEC(5));
         }
 #    else
+        __EK_UNUSED(blocking_in);
         __EK_UNUSED(n);
 #    endif
     }

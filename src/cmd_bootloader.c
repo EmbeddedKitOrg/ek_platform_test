@@ -638,6 +638,6 @@ static int _cmd_bootloader(int argc, char *argv[], void *sh)
     return err;
 }
 
-EK_DEFINE_SHELL_CMD(bootloader, _cmd_bootloader);
+EK_DEFINE_SHELL_CMD_SYNC(bootloader, _cmd_bootloader);
 
 #endif /* EKCFG_SHELL == 1 && EKCFG_BOOT == 1 && EKCFG_VFS == 1 */

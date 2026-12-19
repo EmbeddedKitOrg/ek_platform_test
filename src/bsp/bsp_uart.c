@@ -13,6 +13,14 @@ void bsp_uart_init(void)
     rcu_periph_clock_enable(RCU_USART0);
     rcu_periph_clock_enable(RCU_DMA1);
 
+    // 显式保持睡眠模式（__WFI）下的串口、DMA 与 SRAM 时钟，避免 DMA 收发在空闲睡眠期暂停
+    rcu_periph_clock_sleep_enable(RCU_GPIOA_SLP);
+    rcu_periph_clock_sleep_enable(RCU_USART0_SLP);
+    rcu_periph_clock_sleep_enable(RCU_DMA1_SLP);
+    rcu_periph_clock_sleep_enable(RCU_SRAM0_SLP);
+    rcu_periph_clock_sleep_enable(RCU_SRAM1_SLP);
+    rcu_periph_clock_sleep_enable(RCU_SRAM2_SLP);
+
     // GPIO AF Init
     gpio_af_set(BSP_UART_TX_PORT, GPIO_AF_7, BSP_UART_TX_PIN);
     gpio_af_set(BSP_UART_RX_PORT, GPIO_AF_7, BSP_UART_RX_PIN);
