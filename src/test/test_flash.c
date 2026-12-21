@@ -5,8 +5,8 @@
 
 #include "test.h"
 
-#if EKCFG_DEV == 1 && EKCFG_VFS == 1 && EKCFG_SHELL == 1 && !defined(EK_RUN_THREAD_METRIC) && \
-    !defined(EK_RUN_LATENCY_MEASURE) && !defined(EK_RUN_STACKOVERFLOW_TEST)
+#if EKCFG_DEV == 1 && EKCFG_VFS == 1 && !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE) && \
+    !defined(EK_RUN_STACKOVERFLOW_TEST)
 
 #    include "bsp_spi_flash.h"
 #    include "ek/core/io.h"

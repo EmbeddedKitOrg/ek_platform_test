@@ -5,43 +5,41 @@
 
 #include "test.h"
 
-#if EKCFG_OS == 1
-
-#    include "ek/core/arch.h"
-#    include "ek/os/barrier.h"
-#    include "ek/os/condvar.h"
-#    include "ek/os/kernel.h"
-#    include "ek/os/fifo.h"
-#    include "ek/os/msgq.h"
-#    include "ek/os/mutex.h"
-#    include "ek/os/sem.h"
-#    include "ek/os/thread.h"
-#    include "ek/os/workq.h"
+#include "ek/core/arch.h"
+#include "ek/os/barrier.h"
+#include "ek/os/condvar.h"
+#include "ek/os/kernel.h"
+#include "ek/os/fifo.h"
+#include "ek/os/msgq.h"
+#include "ek/os/mutex.h"
+#include "ek/os/sem.h"
+#include "ek/os/thread.h"
+#include "ek/os/workq.h"
 
 EK_LOG_MODULE(__FILE_NAME__, EK_LOG_LEVEL_DEBUG);
 
 static volatile bool s_done;
 
-#    define OS_CHECK(cond, msg)                  \
-        do                                       \
-        {                                        \
-            if (cond)                            \
-            {                                    \
-                EK_LOG_INFO("PASS: %s", (msg));  \
-            }                                    \
-            else                                 \
-            {                                    \
-                EK_LOG_ERROR("FAIL: %s", (msg)); \
-                s_done = true;                   \
-            }                                    \
-        } while (0)
+#define OS_CHECK(cond, msg)                  \
+    do                                       \
+    {                                        \
+        if (cond)                            \
+        {                                    \
+            EK_LOG_INFO("PASS: %s", (msg));  \
+        }                                    \
+        else                                 \
+        {                                    \
+            EK_LOG_ERROR("FAIL: %s", (msg)); \
+            s_done = true;                   \
+        }                                    \
+    } while (0)
 
-#    define PRIO_TEST  (2U)
-#    define PRIO_HIGH  (3U)
-#    define PRIO_MID   (5U)
-#    define PRIO_LOW   (10U)
+#define PRIO_TEST  (2U)
+#define PRIO_HIGH  (3U)
+#define PRIO_MID   (5U)
+#define PRIO_LOW   (10U)
 
-#    define TEST_STACK (768U)
+#define TEST_STACK (768U)
 
 static ek_os_sem_t *s_sem;
 
@@ -861,9 +859,9 @@ static union
     uint8_t buf[EK_OS_BARRIER_STATIC_BUF_SIZE];
 } s_static_bar_mem;
 
-#    if EKCFG_STATIC_ALLOC == 1
+#if EKCFG_STATIC_ALLOC == 1
 EK_DEFINE_OS_BARRIER(s_def_bar, 2U);
-#    endif
+#endif
 
 static void *_bar_cycle_worker(void *arg)
 {
@@ -1007,7 +1005,7 @@ static void _barrier_test(void)
         OS_CHECK(ek_os_barrier_reset(st_bar, 1U) == -ENOENT, "destroyed static barrier rejects reset");
     }
 
-#    if EKCFG_STATIC_ALLOC == 1
+#if EKCFG_STATIC_ALLOC == 1
     /* EK_DEFINE_OS_BARRIER 自动注册验证 */
     OS_CHECK(s_def_bar != NULL, "EK_DEFINE_OS_BARRIER initialized");
     if (s_def_bar)
@@ -1019,7 +1017,7 @@ static void _barrier_test(void)
         OS_CHECK(ek_os_thread_join(def_tid, -1, NULL) == 0, "join EK_DEFINE_OS_BARRIER waiter");
         OS_CHECK(s_bar_single_err == 0, "EK_DEFINE_OS_BARRIER waiter returns 0");
     }
-#    endif
+#endif
 
     EK_LOG_INFO("barrier_test finished: %s", s_done ? "FAILED" : "ALL PASS");
 }
@@ -1052,9 +1050,9 @@ static union
     uint8_t buf[EK_OS_FIFO_STATIC_BUF_SIZE];
 } s_static_fifo_mem;
 
-#    if EKCFG_STATIC_ALLOC == 1
+#if EKCFG_STATIC_ALLOC == 1
 EK_DEFINE_OS_FIFO(s_def_fifo);
-#    endif
+#endif
 
 static void *_fifo_waiter(void *arg)
 {
@@ -1211,7 +1209,7 @@ static void _fifo_test(void)
         OS_CHECK(ek_os_fifo_peek(st_fifo, &out) == -ENOENT, "destroyed static fifo rejects peek");
     }
 
-#    if EKCFG_STATIC_ALLOC == 1
+#if EKCFG_STATIC_ALLOC == 1
     /* EK_DEFINE_OS_FIFO 自动注册验证 */
     OS_CHECK(s_def_fifo != NULL && ek_os_fifo_is_empty(s_def_fifo), "EK_DEFINE_OS_FIFO initialized and empty");
     if (s_def_fifo)
@@ -1222,7 +1220,7 @@ static void _fifo_test(void)
         OS_CHECK(ek_os_fifo_get(s_def_fifo, &out, 0) == 0 && out == &s_fifo_items[0], "get EK_DEFINE_OS_FIFO");
         OS_CHECK(ek_os_fifo_is_empty(s_def_fifo), "EK_DEFINE_OS_FIFO empty after get");
     }
-#    endif
+#endif
 
     EK_LOG_INFO("fifo_test finished: %s", s_done ? "FAILED" : "ALL PASS");
 }
@@ -1281,12 +1279,12 @@ static union
     uint8_t buf[EK_OS_WORKQ_STATIC_BUF_SIZE(TEST_STACK)];
 } s_static_wq_mem;
 
-#    if EKCFG_STATIC_ALLOC == 1
+#if EKCFG_STATIC_ALLOC == 1
 EK_DEFINE_OS_WORKQ(s_def_workq, PRIO_MID, TEST_STACK);
-#    endif
+#endif
 
-#    if EKCFG_OS_ISR_WORKQ == 1
-#        define WQ_SW_IRQn CAN1_RX1_IRQn
+#if EKCFG_OS_ISR_WORKQ == 1
+#    define WQ_SW_IRQn CAN1_RX1_IRQn
 static volatile bool s_wq_isr_emit;
 static volatile int s_wq_isr_top_cnt;
 static volatile int s_wq_isr_bottom_cnt;
@@ -1311,7 +1309,7 @@ static void _wq_sw_isr_bottom(ek_os_work_t *work)
 }
 
 EK_DEFINE_OS_WORKQ_ISR(WQ_SW_IRQn, _wq_sw_isr_top, _wq_sw_isr_bottom);
-#    endif
+#endif
 
 static void _wq_seq_cb(ek_os_work_t *work)
 {
@@ -1606,7 +1604,7 @@ static void _workq_test(void)
         OS_CHECK(ek_os_workq_flush(st_wq, 0) == -ENOENT, "destroyed static workq rejects flush");
     }
 
-#    if EKCFG_STATIC_ALLOC == 1
+#if EKCFG_STATIC_ALLOC == 1
     /* 7. EK_DEFINE_OS_WORKQ 自动注册验证（不销毁以支持重复运行） */
     OS_CHECK(s_def_workq != NULL, "EK_DEFINE_OS_WORKQ initialized");
     if (s_def_workq)
@@ -1618,9 +1616,9 @@ static void _workq_test(void)
         OS_CHECK(ek_os_workq_flush(s_def_workq, EK_OS_FOREVER) == 0 && s_wq_seq_idx == 1 && s_wq_seq[0] == 99,
                  "EK_DEFINE_OS_WORKQ executes submitted work");
     }
-#    endif
+#endif
 
-#    if EKCFG_OS_ISR_WORKQ == 1
+#if EKCFG_OS_ISR_WORKQ == 1
     /* 8. 内核内置 ISR 工作队列与 EK_DEFINE_OS_WORKQ_ISR 软中断触发验证 */
     ek_os_workq_t *isr_wq = ek_os_workq_isr();
     OS_CHECK(isr_wq != NULL, "ek_os_workq_isr() returns valid handle");
@@ -1668,7 +1666,7 @@ static void _workq_test(void)
             s_wq_isr_sem = NULL;
         }
     }
-#    endif
+#endif
 
     EK_LOG_INFO("workq_test finished: %s", s_done ? "FAILED" : "ALL PASS");
 }
@@ -1815,21 +1813,3 @@ int os_test_run(void)
 
     return (int)(intptr_t)ret;
 }
-
-#else
-
-void os_test(void)
-{
-}
-
-int os_test_run(void)
-{
-    return 0;
-}
-
-int workq_test_run(void)
-{
-    return 0;
-}
-
-#endif /* EKCFG_OS == 1 */

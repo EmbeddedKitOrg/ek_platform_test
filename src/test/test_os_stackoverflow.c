@@ -5,7 +5,7 @@
 
 #include "test.h"
 
-#if EKCFG_OS == 1 && defined(EK_RUN_STACKOVERFLOW_TEST)
+#if defined(EK_RUN_STACKOVERFLOW_TEST)
 
 #    include "ek/os/kernel.h"
 #    include "ek/os/sem.h"
@@ -314,4 +314,4 @@ void os_stackoverflow_test(void)
 {
 }
 
-#endif /* EKCFG_OS == 1 && EK_RUN_STACKOVERFLOW_TEST */
+#endif /* EK_RUN_STACKOVERFLOW_TEST */

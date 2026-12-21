@@ -66,10 +66,10 @@ void streambuf_test(void)
     static EK_STREAMBUF_STATIC_BUF(wrap_buf, 16U);
     ek_streambuf_t *wrap_sb = ek_streambuf_create_static(wrap_buf, sizeof(wrap_buf), 16U);
     TEST_ASSERT(wrap_sb != NULL, "create overflow test streambuf failed");
-    wrap_sb->in = SIZE_MAX - 5U;
-    wrap_sb->out = SIZE_MAX - 5U;
+    ek_atomic_store(&wrap_sb->in, SIZE_MAX - 5U);
+    ek_atomic_store(&wrap_sb->out, SIZE_MAX - 5U);
     TEST_ASSERT_EQ(ek_streambuf_write(wrap_sb, pat12, sizeof(pat12)), 12U, "overflow wrap write failed");
-    TEST_ASSERT(wrap_sb->in < wrap_sb->out, "in should wrap past SIZE_MAX");
+    TEST_ASSERT(ek_atomic_load(&wrap_sb->in) < ek_atomic_load(&wrap_sb->out), "in should wrap past SIZE_MAX");
     TEST_ASSERT_EQ(ek_streambuf_used(wrap_sb), 12U, "overflow used mismatch");
     TEST_ASSERT_EQ(ek_streambuf_avail(wrap_sb), 4U, "overflow avail mismatch");
     memset(rx, 0, sizeof(rx));

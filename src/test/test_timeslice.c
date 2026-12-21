@@ -5,7 +5,7 @@
 
 #include "test.h"
 
-#if (EKCFG_OS == 1) && (EKCFG_OS_KERNEL_TIMESLICE == 1)
+#if EKCFG_OS_KERNEL_TIMESLICE == 1
 
 #    include "ek/os/kernel.h"
 #    include "ek/os/thread.h"

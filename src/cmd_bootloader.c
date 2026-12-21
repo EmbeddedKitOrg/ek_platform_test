@@ -83,17 +83,28 @@ static void _delay_ms(uint32_t ms)
 #    endif
 }
 
+static int _uart_write(const uint8_t *buf, size_t len)
+{
+    ssize_t wr = ek_vfs_write(EK_VFS_STDOUT, buf, len);
+    if (wr < 0) return (int)wr;
+    return ((size_t)wr == len) ? 0 : -EIO;
+}
+
 static int _uart_putc(uint8_t ch)
 {
-    ssize_t wr = ek_vfs_write(EK_VFS_STDOUT, &ch, 1U);
-    if (wr < 0) return (int)wr;
-    return (wr == 1) ? 0 : -EIO;
+    return _uart_write(&ch, 1U);
+}
+
+static int _uart_send_ack_crc(void)
+{
+    const uint8_t resp[2] = { YM_ACK, YM_CRC_REQ };
+    return _uart_write(resp, sizeof(resp));
 }
 
 static void _uart_send_cancel(void)
 {
-    (void)_uart_putc(YM_CAN);
-    (void)_uart_putc(YM_CAN);
+    const uint8_t cancel[2] = { YM_CAN, YM_CAN };
+    (void)_uart_write(cancel, sizeof(cancel));
 }
 
 static int _uart_read_exact(int fd, uint8_t *buf, size_t len, uint32_t byte_timeout_ms)
@@ -337,8 +348,7 @@ static int _ymodem_wait_block0(int uart_fd, uint8_t *pkt_buf, char *name_out, si
         }
 
         _parse_block0(payload, payload_len, name_out, name_cap, size_out);
-        (void)_uart_putc(YM_ACK);
-        (void)_uart_putc(YM_CRC_REQ);
+        (void)_uart_send_ack_crc();
         return 0;
     }
 
@@ -388,19 +398,28 @@ static int _ymodem_feed_payload(
 
 static int _ymodem_finish_eot(int uart_fd, uint8_t *pkt_buf)
 {
-    (void)_uart_putc(YM_ACK);
-    (void)_uart_putc(YM_CRC_REQ);
+    (void)_uart_send_ack_crc();
 
-    uint8_t ch = 0U;
-    if (_uart_read_byte(uart_fd, &ch, 2000U) == 0 && (ch == YM_SOH || ch == YM_STX))
+    for (uint32_t attempt = 0U; attempt < 3U; attempt++)
     {
-        uint8_t seq = 0U;
-        size_t payload_len = 0U;
-        if (_ymodem_read_packet(uart_fd, ch, pkt_buf, &seq, &payload_len) == 0 && seq == 0U &&
-            pkt_buf[YM_PKT_HDR_SZ] == '\0')
+        uint8_t ch = 0U;
+        int err = _uart_read_byte(uart_fd, &ch, 1000U);
+        if (err == -ETIMEDOUT)
         {
-            (void)_uart_putc(YM_ACK);
+            (void)_uart_putc(YM_CRC_REQ);
+            continue;
         }
+        if (err == 0 && (ch == YM_SOH || ch == YM_STX))
+        {
+            uint8_t seq = 0U;
+            size_t payload_len = 0U;
+            if (_ymodem_read_packet(uart_fd, ch, pkt_buf, &seq, &payload_len) == 0 && seq == 0U &&
+                pkt_buf[YM_PKT_HDR_SZ] == '\0')
+            {
+                (void)_uart_putc(YM_ACK);
+            }
+        }
+        break;
     }
     return 0;
 }
@@ -426,16 +445,19 @@ _ymodem_recv_to_slot1(int uart_fd, const ek_boot_ops_t *ops, char *name_out, siz
     uint8_t expected_seq = 1U;
     uint8_t eot_count = 0U;
     uint8_t err_count = 0U;
+    bool got_first_data = false;
     bool eot_done = false;
 
     while (err_count < YM_MAX_ERRORS)
     {
         uint8_t ch = 0U;
-        err = _uart_read_byte(uart_fd, &ch, 3000U);
+        uint32_t rx_timeout = got_first_data ? 3000U : 1000U;
+        err = _uart_read_byte(uart_fd, &ch, rx_timeout);
         if (err == -ETIMEDOUT)
         {
             _uart_drain(uart_fd, 50U);
-            (void)_uart_putc(YM_NAK);
+            // 首包数据尚未到达前按 YMODEM 规范重发 'C'（而非 NAK），避免桥接芯片缓冲导致发送端卡死在等 'C'
+            (void)_uart_putc(got_first_data ? YM_NAK : YM_CRC_REQ);
             err_count++;
             continue;
         }
@@ -514,6 +536,7 @@ _ymodem_recv_to_slot1(int uart_fd, const ek_boot_ops_t *ops, char *name_out, siz
         }
 
         (void)_uart_putc(YM_ACK);
+        got_first_data = true;
         expected_seq++;
         err_count = 0U;
     }

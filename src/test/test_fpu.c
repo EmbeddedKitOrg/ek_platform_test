@@ -1,6 +1,6 @@
 #include "test.h"
 
-#if EKCFG_OS == 1 && defined(__ARM_FP) && (__ARM_FP != 0)
+#if defined(__ARM_FP) && (__ARM_FP != 0)
 
 #    include "ek/core/arch.h"
 #    include "ek/os/kernel.h"
@@ -456,4 +456,4 @@ int fpu_test(void)
     return 0;
 }
 
-#endif /* EKCFG_OS == 1 && defined(__ARM_FP) && (__ARM_FP != 0) */
+#endif /* defined(__ARM_FP) && (__ARM_FP != 0) */

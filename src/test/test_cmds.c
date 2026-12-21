@@ -7,8 +7,7 @@
  * - picothread_test_init: 裸机协作微线程调度器，依赖主循环轮询 ek_pt_schedule()
  * - os_stackoverflow_test: 需覆写弱钩子并主动破坏测试栈，保留在 EK_TEST_STACKOVERFLOW 独立构建中
  */
-#if EKCFG_OS == 1 && EKCFG_SHELL == 1 && !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE) && \
-    !defined(EK_RUN_STACKOVERFLOW_TEST)
+#if !defined(EK_RUN_THREAD_METRIC) && !defined(EK_RUN_LATENCY_MEASURE) && !defined(EK_RUN_STACKOVERFLOW_TEST)
 
 #    include "ek/core/io.h"
 #    include "ek/os/kernel.h"
@@ -152,7 +151,7 @@ static int _cmd_test_os_conf(int argc, char *argv[], void *sh)
 }
 EK_DEFINE_SHELL_CMD(test_os_conf, _cmd_test_os_conf);
 
-#    if (EKCFG_OS == 1) && (EKCFG_OS_KERNEL_TIMESLICE == 1)
+#    if EKCFG_OS_KERNEL_TIMESLICE == 1
 static int _cmd_test_timeslice(int argc, char *argv[], void *sh)
 {
     __EK_UNUSED(argc);

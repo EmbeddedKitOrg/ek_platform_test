@@ -31,6 +31,7 @@
  * ======================================================================== */
 
 #define EKCFG_EXPORT (1)
+#define EKCFG_ERR_NAME (1)
 #define EKCFG_LOG (1)
 #define EKCFG_LOG_COLOR (1)
 #define EKCFG_LOG_BUF_SIZE (128)
@@ -109,6 +110,9 @@
 #define EKCFG_SHELL_CMD_MAX_ARGS (8)
 #define EKCFG_SHELL_UTF8 (1)
 #define EKCFG_SHELL_BUILTIN_CMDS (1)
+#define EKCFG_SHELL_CMD_THREAD (1)
+#define EKCFG_SHELL_CMD_THREAD_DYNAMIC (0)
+#define EKCFG_SHELL_CMD_THREAD_STACK (2048)
 
 /* ========================================================================
  * Bootloader

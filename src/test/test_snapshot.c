@@ -3,14 +3,14 @@
 
 EK_LOG_FILE_TAG("test_snapshot.c");
 
-EK_SNAPSHOT_DEFINE(static_snapshot, 16);
+EK_SNAPSHOT_DEFINE(static_snapshot, sizeof(student_t));
 
 void snapshot_test(void)
 {
     TEST_ASSERT(ek_static_alloc_get_init_error() == 0, "static alloc init failed");
     TEST_ASSERT((uint8_t *)static_snapshot->data == (uint8_t *)static_snapshot + sizeof(*static_snapshot),
                 "static snapshot data not inline");
-    TEST_ASSERT_EQ(static_snapshot->data_size, 16U, "static snapshot size mismatch");
+    TEST_ASSERT_EQ(static_snapshot->data_size, sizeof(student_t), "static snapshot size mismatch");
     TEST_ASSERT_EQ(static_snapshot->unique, 0U, "static snapshot should start empty");
 
     const size_t unused_before = ek_heap_unused();
