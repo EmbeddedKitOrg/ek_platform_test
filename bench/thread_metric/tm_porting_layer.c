@@ -25,7 +25,7 @@
 #define TM_POOL_BLOCK_SIZE (128U)
 
 /* 使用未占用的 CAN1_TX_IRQn（IRQ 63）作为软件触发中断源，避免与板级 TIMER6 冲突 */
-#define TM_SW_IRQn         CAN1_TX_IRQn
+#define TM_SW_IRQn CAN1_TX_IRQn
 
 typedef void (*tm_entry_fn_t)(void);
 
@@ -96,8 +96,8 @@ int tm_thread_create(int thread_id, int priority, void (*entry_function)(void))
     bool started = (ek_os_kernel_current_tid() > 0);
     if (started) (void)ek_os_kernel_sched_lock();
 
-    int tid = ek_os_thread_create(name, _tm_thread_trampoline, (void *)(intptr_t)thread_id, (uint8_t)priority,
-                                  TM_THREAD_STACK);
+    int tid = ek_os_thread_create(
+        name, _tm_thread_trampoline, (void *)(intptr_t)thread_id, (uint8_t)priority, TM_THREAD_STACK);
     if (tid > 0)
     {
         s_tm_tids[thread_id] = tid;
@@ -172,7 +172,7 @@ int tm_semaphore_put(int semaphore_id)
 int tm_memory_pool_create(int pool_id)
 {
     if (pool_id < 0 || pool_id >= TM_MAX_POOLS || s_tm_pools[pool_id] != NULL) return TM_ERROR;
-    s_tm_pools[pool_id] = tlsf_create_with_pool(s_tm_pool_mem[pool_id], TM_POOL_MEM_SIZE);
+    s_tm_pools[pool_id] = tlsf_create_with_pool(s_tm_pool_mem[pool_id], TM_POOL_MEM_SIZE, 12, 2);
     return s_tm_pools[pool_id] ? TM_SUCCESS : TM_ERROR;
 }
 

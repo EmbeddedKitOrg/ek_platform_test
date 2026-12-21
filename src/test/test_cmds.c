@@ -14,6 +14,18 @@
 #    include "ek/os/thread.h"
 #    include "ek/shell/shell.h"
 
+#    if EKCFG_HEAP_TLSF == 1
+static int _cmd_test_heap(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(argc);
+    __EK_UNUSED(argv);
+    __EK_UNUSED(sh);
+    heap_test();
+    return 0;
+}
+EK_DEFINE_SHELL_CMD(test_heap, _cmd_test_heap);
+#    endif
+
 #    if EKCFG_RINGBUF == 1 && EKCFG_RINGBUF_SPSC == 1
 static int _cmd_test_ringbuf(int argc, char *argv[], void *sh)
 {
@@ -241,6 +253,9 @@ static int _cmd_test_all(int argc, char *argv[], void *sh)
 {
     __EK_UNUSED(sh);
 
+#    if EKCFG_HEAP_TLSF == 1
+    heap_test();
+#    endif
 #    if EKCFG_RINGBUF == 1 && EKCFG_RINGBUF_SPSC == 1
     ringbuf_test();
 #    endif

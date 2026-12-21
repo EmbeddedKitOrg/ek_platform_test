@@ -41,6 +41,7 @@ typedef struct
 } student_t;
 
 void picothread_test_init(void);
+void heap_test(void);
 void ringbuf_test(void);
 void streambuf_test(void);
 void stack_test(void);
