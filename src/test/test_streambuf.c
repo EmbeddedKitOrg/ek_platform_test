@@ -65,7 +65,7 @@ void streambuf_test(void)
 
     static EK_STREAMBUF_STATIC_BUF(wrap_buf, 16U);
     ek_streambuf_t *wrap_sb = ek_streambuf_create_static(wrap_buf, sizeof(wrap_buf), 16U);
-    TEST_ASSERT(wrap_sb != NULL, "create overflow test streambuf failed");
+    TEST_ASSERT(!ek_is_err(wrap_sb), "create overflow test streambuf failed");
     ek_atomic_store(&wrap_sb->in, SIZE_MAX - 5U);
     ek_atomic_store(&wrap_sb->out, SIZE_MAX - 5U);
     TEST_ASSERT_EQ(ek_streambuf_write(wrap_sb, pat12, sizeof(pat12)), 12U, "overflow wrap write failed");
@@ -125,7 +125,7 @@ void streambuf_test(void)
     /* 5. 动态创建与安全销毁防泄漏 */
     const size_t unused_dyn = ek_heap_unused();
     ek_streambuf_t *dyn_sb = ek_streambuf_create(32U);
-    TEST_ASSERT(dyn_sb != NULL, "dynamic streambuf create failed");
+    TEST_ASSERT(!ek_is_err(dyn_sb), "dynamic streambuf create failed");
     TEST_ASSERT((uint8_t *)dyn_sb->data == (uint8_t *)dyn_sb + sizeof(*dyn_sb), "dynamic streambuf data not inline");
     TEST_ASSERT_EQ(ek_streambuf_cap(dyn_sb), 32U, "dynamic cap mismatch");
     TEST_ASSERT_EQ(ek_streambuf_write(dyn_sb, pat16, sizeof(pat16)), 16U, "dynamic write failed");
@@ -137,21 +137,24 @@ void streambuf_test(void)
     TEST_ASSERT_EQ(ek_heap_unused(), unused_dyn, "dynamic streambuf leaked memory");
 
     /* 6. 参数边界与静态销毁后拒绝访问 */
-    TEST_ASSERT(ek_streambuf_create(0U) == NULL, "create(0) should fail");
-    TEST_ASSERT(ek_streambuf_create(1U) == NULL, "create(1) should fail");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_streambuf_create(0U)), -EINVAL, "create(0) should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_streambuf_create(1U)), -EINVAL, "create(1) should return -EINVAL");
 
     alignas(ek_streambuf_t) uint8_t unaligned_buf[EK_STREAMBUF_STATIC_BUF_SIZE(16U) + sizeof(void *)];
-    TEST_ASSERT(ek_streambuf_create_static(NULL, EK_STREAMBUF_STATIC_BUF_SIZE(16U), 16U) == NULL,
-                "create_static(NULL) should fail");
-    TEST_ASSERT(ek_streambuf_create_static(unaligned_buf + 1U, EK_STREAMBUF_STATIC_BUF_SIZE(16U), 16U) == NULL,
-                "create_static unaligned should fail");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_streambuf_create_static(NULL, EK_STREAMBUF_STATIC_BUF_SIZE(16U), 16U)),
+                   -EINVAL,
+                   "create_static(NULL) should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_streambuf_create_static(unaligned_buf + 1U, EK_STREAMBUF_STATIC_BUF_SIZE(16U), 16U)),
+                   -EINVAL,
+                   "create_static unaligned should return -EINVAL");
 
     EK_STREAMBUF_STATIC_BUF(local_buf, 16U);
-    TEST_ASSERT(ek_streambuf_create_static(local_buf, EK_STREAMBUF_STATIC_BUF_SIZE(16U) - 1U, 16U) == NULL,
-                "create_static undersized should fail");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_streambuf_create_static(local_buf, EK_STREAMBUF_STATIC_BUF_SIZE(16U) - 1U, 16U)),
+                   -EINVAL,
+                   "create_static undersized should return -EINVAL");
 
     ek_streambuf_t *local_sb = ek_streambuf_create_static(local_buf, sizeof(local_buf), 16U);
-    TEST_ASSERT(local_sb != NULL, "local static streambuf create failed");
+    TEST_ASSERT(!ek_is_err(local_sb), "local static streambuf create failed");
     TEST_ASSERT_EQ(ek_streambuf_write(local_sb, pat12, 4U), 4U, "local static write failed");
     ek_streambuf_destroy(local_sb);
 

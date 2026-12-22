@@ -35,7 +35,7 @@ void stack_test(void)
     EK_LOG_INFO("start creating a stack");
     const size_t unused_before_dyn = ek_heap_unused();
     ek_stack_t *stack = ek_stack_create(sizeof(student_t), 5);
-    TEST_ASSERT(stack != NULL, "creating stack fail");
+    TEST_ASSERT(!ek_is_err(stack), "creating stack fail");
     TEST_ASSERT((uint8_t *)stack->data == (uint8_t *)stack + sizeof(*stack), "dynamic stack data not inline");
     EK_LOG_INFO("create successfully");
 
@@ -68,7 +68,7 @@ void stack_test(void)
     // 验证局部静态缓冲区的 create_static / destroy 与销毁后拒绝访问
     alignas(ek_stack_t) uint8_t local_sk_buf[EK_STACK_STATIC_BUF_SIZE(sizeof(int), 2U)];
     ek_stack_t *local_sk = ek_stack_create_static(local_sk_buf, sizeof(local_sk_buf), sizeof(int), 2U);
-    TEST_ASSERT(local_sk != NULL, "create local static stack failed");
+    TEST_ASSERT(!ek_is_err(local_sk), "create local static stack failed");
     TEST_ASSERT(ek_stack_push(local_sk, &extra) == 0, "local static stack push failed");
     ek_stack_destroy(local_sk);
     TEST_ASSERT(ek_stack_push(local_sk, &extra) == -ENOENT, "destroyed static stack push should fail");
@@ -77,11 +77,13 @@ void stack_test(void)
     TEST_ASSERT(ek_stack_empty(local_sk) == false, "destroyed static stack empty should return false");
     ek_stack_destroy(local_sk);
 
-    // 参数检查：非法参数返回错误码而非断言
-    TEST_ASSERT(ek_stack_create(0, 4) == NULL, "create with zero item_size should fail");
-    TEST_ASSERT(ek_stack_create(sizeof(int), 0) == NULL, "create with zero amount should fail");
-    TEST_ASSERT(ek_stack_create_static(local_sk_buf, sizeof(local_sk_buf) - 1U, sizeof(int), 2U) == NULL,
-                "create_static with small buf should fail");
+    // 参数检查：非法参数返回错误指针而非断言
+    TEST_ASSERT_EQ(ek_ptr_err(ek_stack_create(0, 4)), -EINVAL, "create with zero item_size should return -EINVAL");
+    TEST_ASSERT_EQ(
+        ek_ptr_err(ek_stack_create(sizeof(int), 0)), -EINVAL, "create with zero amount should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_stack_create_static(local_sk_buf, sizeof(local_sk_buf) - 1U, sizeof(int), 2U)),
+                   -EINVAL,
+                   "create_static with small buf should return -EINVAL");
     TEST_ASSERT(ek_stack_push(NULL, &extra) == -ENOENT, "push to null stack should fail");
     TEST_ASSERT(ek_stack_pop(NULL, &extra) == -ENOENT, "pop from null stack should fail");
     TEST_ASSERT(ek_stack_full(NULL) == false, "null stack full should return false");

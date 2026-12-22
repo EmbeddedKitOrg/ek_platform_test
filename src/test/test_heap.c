@@ -391,7 +391,7 @@ void heap_test(void)
     static EK_HEAP_STATIC_BUF(s_local_buf, 1024U);
     const ek_heap_cfg_t cfg = { .max_pool_size = 4096U, .fl_index_max = 0U, .sl_index_log2 = 1U };
     ek_heap_t *lh = ek_heap_create_static_ex(s_local_buf, sizeof(s_local_buf), &cfg);
-    TEST_ASSERT(lh != NULL, "ek_heap_create_static_ex failed");
+    TEST_ASSERT(!ek_is_err(lh), "ek_heap_create_static_ex failed");
     TEST_ASSERT_EQ(tlsf_block_size_max_of(lh->tlsf), 4096U, "max_pool_size auto fl mismatch");
     TEST_ASSERT_EQ(tlsf_size_of(lh->tlsf), tlsf_size(12, 1), "explicit sl=1 ctrl mismatch");
 
@@ -418,14 +418,19 @@ void heap_test(void)
     TEST_ASSERT_EQ(min_10_1, ek_heap_min_size(0, 0), "ek_heap_min_size(0,0) mismatch");
     TEST_ASSERT_EQ(ek_heap_min_size(9, 2), 0U, "ek_heap_min_size invalid fl should be 0");
     TEST_ASSERT_EQ(ek_heap_min_size(12, 6), 0U, "ek_heap_min_size invalid sl should be 0");
-    TEST_ASSERT(ek_heap_create_static(NULL, 1024U) == NULL, "create_static(NULL) should fail");
-    TEST_ASSERT(ek_heap_create_static(s_local_buf + 1U, sizeof(s_local_buf) - 1U) == NULL,
-                "unaligned create_static should fail");
+    TEST_ASSERT_EQ(
+        ek_ptr_err(ek_heap_create_static(NULL, 1024U)), -EINVAL, "create_static(NULL) should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_heap_create_static(s_local_buf + 1U, sizeof(s_local_buf) - 1U)),
+                   -EINVAL,
+                   "unaligned create_static should return -EINVAL");
     const ek_heap_cfg_t cfg_min = { .max_pool_size = 0U, .fl_index_max = 10U, .sl_index_log2 = 1U };
-    TEST_ASSERT(ek_heap_create_static_ex(s_local_buf, min_10_1 - 1U, &cfg_min) == NULL, "below min_size should fail");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_heap_create_static_ex(s_local_buf, min_10_1 - 1U, &cfg_min)),
+                   -EINVAL,
+                   "below min_size should return -EINVAL");
     ek_heap_t *exact_min = ek_heap_create_static_ex(s_local_buf, min_10_1, &cfg_min);
-    TEST_ASSERT(exact_min != NULL, "exact min_size should succeed");
+    TEST_ASSERT(!ek_is_err(exact_min), "exact min_size should succeed");
     ek_heap_destroy(exact_min);
+    ek_heap_destroy(ek_err_ptr(-EINVAL));
 
     TEST_ASSERT(ek_heap_calloc(static_heap, SIZE_MAX, 2U) == NULL, "calloc overflow should fail");
     TEST_ASSERT(ek_heap_memalign(static_heap, 0U, 16U) == NULL, "memalign align=0 should fail");

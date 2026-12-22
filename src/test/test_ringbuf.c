@@ -45,7 +45,7 @@ void ringbuf_test(void)
     EK_LOG_INFO("start creating a rb");
     const size_t unused_before_dyn = ek_heap_unused();
     ek_ringbuf_t *rb = ek_ringbuf_create(sizeof(student_t), 5);
-    TEST_ASSERT(rb != NULL, "creating rb fail");
+    TEST_ASSERT(!ek_is_err(rb), "creating rb fail");
     TEST_ASSERT((uint8_t *)rb->data == (uint8_t *)rb + sizeof(*rb), "dynamic ringbuf data not inline");
     EK_LOG_INFO("create successfully");
 
@@ -84,7 +84,7 @@ void ringbuf_test(void)
     // 验证局部静态缓冲区的 create_static / destroy 与销毁后拒绝访问
     alignas(ek_ringbuf_t) uint8_t local_rb_buf[EK_RINGBUF_STATIC_BUF_SIZE(sizeof(int), 2U)];
     ek_ringbuf_t *local_rb = ek_ringbuf_create_static(local_rb_buf, sizeof(local_rb_buf), sizeof(int), 2U);
-    TEST_ASSERT(local_rb != NULL, "create local static ringbuf failed");
+    TEST_ASSERT(!ek_is_err(local_rb), "create local static ringbuf failed");
     TEST_ASSERT(ek_ringbuf_write(local_rb, &extra) == 0, "local static ringbuf write failed");
     ek_ringbuf_destroy(local_rb);
     TEST_ASSERT(ek_ringbuf_write(local_rb, &extra) == -ENOENT, "destroyed static ringbuf write should fail");
@@ -97,7 +97,7 @@ void ringbuf_test(void)
     alignas(ek_ringbuf_spsc_t) uint8_t local_spsc_buf[EK_RINGBUF_SPSC_STATIC_BUF_SIZE(sizeof(int), 3U)];
     ek_ringbuf_spsc_t *local_spsc =
         ek_ringbuf_create_spsc_static(local_spsc_buf, sizeof(local_spsc_buf), sizeof(int), 3U);
-    TEST_ASSERT(local_spsc != NULL, "create local static spsc failed");
+    TEST_ASSERT(!ek_is_err(local_spsc), "create local static spsc failed");
     TEST_ASSERT(ek_ringbuf_write_spsc(local_spsc, &extra) == 0, "local static spsc write failed");
     ek_ringbuf_destroy_spsc(local_spsc);
     TEST_ASSERT(ek_ringbuf_write_spsc(local_spsc, &extra) == -ENOENT, "destroyed static spsc write should fail");
@@ -108,13 +108,19 @@ void ringbuf_test(void)
     TEST_ASSERT(ek_ringbuf_empty_spsc(local_spsc) == false, "destroyed static spsc empty should return false");
     ek_ringbuf_destroy_spsc(local_spsc);
 
-    // 参数检查：非法参数返回错误码而非断言
-    TEST_ASSERT(ek_ringbuf_create(sizeof(int), 0) == NULL, "create with zero amount should fail");
-    TEST_ASSERT(ek_ringbuf_create_spsc(sizeof(int), 1) == NULL, "spsc create with amount<=1 should fail");
-    TEST_ASSERT(ek_ringbuf_create_static(local_rb_buf, sizeof(local_rb_buf) - 1U, sizeof(int), 2U) == NULL,
-                "create_static with small buf should fail");
-    TEST_ASSERT(ek_ringbuf_create_spsc_static(local_spsc_buf, sizeof(local_spsc_buf) - 1U, sizeof(int), 3U) == NULL,
-                "spsc create_static with small buf should fail");
+    // 参数检查：非法参数返回错误指针而非断言
+    TEST_ASSERT_EQ(
+        ek_ptr_err(ek_ringbuf_create(sizeof(int), 0)), -EINVAL, "create with zero amount should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_ringbuf_create_spsc(sizeof(int), 1)),
+                   -EINVAL,
+                   "spsc create with amount<=1 should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_ringbuf_create_static(local_rb_buf, sizeof(local_rb_buf) - 1U, sizeof(int), 2U)),
+                   -EINVAL,
+                   "create_static with small buf should return -EINVAL");
+    TEST_ASSERT_EQ(
+        ek_ptr_err(ek_ringbuf_create_spsc_static(local_spsc_buf, sizeof(local_spsc_buf) - 1U, sizeof(int), 3U)),
+        -EINVAL,
+        "spsc create_static with small buf should return -EINVAL");
     TEST_ASSERT(ek_ringbuf_write(NULL, &extra) == -ENOENT, "write to null ringbuf should fail");
     TEST_ASSERT(ek_ringbuf_read(NULL, &extra) == -ENOENT, "read from null ringbuf should fail");
     TEST_ASSERT(ek_ringbuf_peek(NULL, &extra) == -ENOENT, "peek null ringbuf should fail");

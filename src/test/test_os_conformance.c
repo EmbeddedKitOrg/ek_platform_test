@@ -84,24 +84,24 @@ static struct
     int r_sched_unlock;
     int r_cur_tid;
     uint64_t r_time;
-    bool sem_create_null;
+    int r_sem_create;
     int r_sem_take;
     int r_sem_give;
-    bool mtx_create_null;
+    int r_mtx_create;
     int r_mtx_lock;
     int r_mtx_unlock;
-    bool cv_create_null;
+    int r_cv_create;
     int r_cv_wait;
     int r_cv_signal;
     int r_cv_broadcast;
-    bool bar_create_null;
+    int r_bar_create;
     int r_bar_wait;
     int r_bar_reset;
-    bool mq_create_null;
+    int r_mq_create;
     int r_mq_recv;
     int r_mq_send1;
     int r_mq_send2;
-    bool fifo_create_null;
+    int r_fifo_create;
     int r_fifo_put_wait;
     int r_fifo_put_idle;
     int r_fifo_peek;
@@ -136,35 +136,35 @@ static void _conf_sw_irq_handler(void)
     s_isr_ctx.r_sched_unlock = ek_os_kernel_sched_unlock();
 
     ek_os_sem_t *s = ek_os_sem_create(0);
-    s_isr_ctx.sem_create_null = (s == NULL);
-    if (s) ek_os_sem_destroy(s);
+    s_isr_ctx.r_sem_create = ek_is_err(s) ? ek_ptr_err(s) : 0;
+    if (!ek_is_err(s)) ek_os_sem_destroy(s);
     s_isr_ctx.r_sem_take = ek_os_sem_take(s_isr_ctx.sem, 0);
 
     ek_os_mutex_t *m = ek_os_mutex_create();
-    s_isr_ctx.mtx_create_null = (m == NULL);
-    if (m) ek_os_mutex_destroy(m);
+    s_isr_ctx.r_mtx_create = ek_is_err(m) ? ek_ptr_err(m) : 0;
+    if (!ek_is_err(m)) ek_os_mutex_destroy(m);
     s_isr_ctx.r_mtx_lock = ek_os_mutex_lock(s_isr_ctx.mtx, 0);
     s_isr_ctx.r_mtx_unlock = ek_os_mutex_unlock(s_isr_ctx.mtx);
 
     ek_os_condvar_t *c = ek_os_condvar_create();
-    s_isr_ctx.cv_create_null = (c == NULL);
-    if (c) ek_os_condvar_destroy(c);
+    s_isr_ctx.r_cv_create = ek_is_err(c) ? ek_ptr_err(c) : 0;
+    if (!ek_is_err(c)) ek_os_condvar_destroy(c);
     s_isr_ctx.r_cv_wait = ek_os_condvar_wait(s_isr_ctx.cv, s_isr_ctx.mtx, 1000);
 
     ek_os_barrier_t *b = ek_os_barrier_create(1);
-    s_isr_ctx.bar_create_null = (b == NULL);
-    if (b) ek_os_barrier_destroy(b);
+    s_isr_ctx.r_bar_create = ek_is_err(b) ? ek_ptr_err(b) : 0;
+    if (!ek_is_err(b)) ek_os_barrier_destroy(b);
     s_isr_ctx.r_bar_wait = ek_os_barrier_wait(s_isr_ctx.bar, 0);
 
     ek_os_msgq_t *q = ek_os_msgq_create(sizeof(uint32_t), 2);
-    s_isr_ctx.mq_create_null = (q == NULL);
-    if (q) ek_os_msgq_destroy(q);
+    s_isr_ctx.r_mq_create = ek_is_err(q) ? ek_ptr_err(q) : 0;
+    if (!ek_is_err(q)) ek_os_msgq_destroy(q);
     uint32_t rx = 0U;
     s_isr_ctx.r_mq_recv = ek_os_msgq_recv(s_isr_ctx.mq, &rx, 0);
 
     ek_os_fifo_t *f = ek_os_fifo_create();
-    s_isr_ctx.fifo_create_null = (f == NULL);
-    if (f) ek_os_fifo_destroy(f);
+    s_isr_ctx.r_fifo_create = ek_is_err(f) ? ek_ptr_err(f) : 0;
+    if (!ek_is_err(f)) ek_os_fifo_destroy(f);
 
     /* 允许在 ISR 中调用的接口 */
     s_isr_ctx.r_time = ek_os_kernel_time();
@@ -281,18 +281,18 @@ static void _test_isr_conformance(void)
     CONF_CHECK(s_isr_ctx.r_thrd_sleep == -EPERM, "RV2 ISR: thread_sleep returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_sched_lock == -EPERM, "RV2 ISR: sched_lock returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_sched_unlock == -EPERM, "RV2 ISR: sched_unlock returns -EPERM");
-    CONF_CHECK(s_isr_ctx.sem_create_null, "RV2 ISR: sem_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_sem_create == -EPERM, "RV2 ISR: sem_create returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_sem_take == -EPERM, "RV2 ISR: sem_take returns -EPERM");
-    CONF_CHECK(s_isr_ctx.mtx_create_null, "RV2 ISR: mutex_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_mtx_create == -EPERM, "RV2 ISR: mutex_create returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_mtx_lock == -EPERM, "RV2 ISR: mutex_lock returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_mtx_unlock == -EPERM, "RV2 ISR: mutex_unlock returns -EPERM");
-    CONF_CHECK(s_isr_ctx.cv_create_null, "RV2 ISR: condvar_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_cv_create == -EPERM, "RV2 ISR: condvar_create returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_cv_wait == -EPERM, "RV2 ISR: condvar_wait returns -EPERM");
-    CONF_CHECK(s_isr_ctx.bar_create_null, "RV2 ISR: barrier_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_bar_create == -EPERM, "RV2 ISR: barrier_create returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_bar_wait == -EPERM, "RV2 ISR: barrier_wait returns -EPERM");
-    CONF_CHECK(s_isr_ctx.mq_create_null, "RV2 ISR: msgq_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_mq_create == -EPERM, "RV2 ISR: msgq_create returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_mq_recv == -EPERM, "RV2 ISR: msgq_recv returns -EPERM");
-    CONF_CHECK(s_isr_ctx.fifo_create_null, "RV2 ISR: fifo_create returns NULL");
+    CONF_CHECK(s_isr_ctx.r_fifo_create == -EPERM, "RV2 ISR: fifo_create returns -EPERM");
     CONF_CHECK(s_isr_ctx.r_fifo_get_block == -EPERM, "RV2 ISR: fifo_get(blocking) returns -EPERM");
 
     CONF_CHECK(s_isr_ctx.r_time > 0ULL, "RV2 ISR: kernel_time > 0");

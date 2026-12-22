@@ -107,10 +107,11 @@ void picothread_test_init(void)
     ek_pt_deinit_static(&static_pt);
     EK_LOG_INFO("static picothread objects initialized");
 
-    // 参数检查：非法参数返回错误码而非断言
-    TEST_ASSERT(ek_pt_create(NULL, 0, NULL) == NULL, "create with null cb should fail");
-    TEST_ASSERT(ek_pt_create(_static_pt_cb, (uint8_t)(EKCFG_PT_PRIO_LOWEST + 1U), NULL) == NULL,
-                "create with out-of-range prio should fail");
+    // 参数检查：非法参数返回错误指针而非断言
+    TEST_ASSERT_EQ(ek_ptr_err(ek_pt_create(NULL, 0, NULL)), -EINVAL, "create with null cb should return -EINVAL");
+    TEST_ASSERT_EQ(ek_ptr_err(ek_pt_create(_static_pt_cb, (uint8_t)(EKCFG_PT_PRIO_LOWEST + 1U), NULL)),
+                   -EINVAL,
+                   "create with out-of-range prio should return -EINVAL");
     ek_pt_destroy(NULL);
 #if EKCFG_PICOTHREAD_SEM == 1
     TEST_ASSERT(ek_pt_sem_take(NULL) == false, "sem take with null should fail");
@@ -122,31 +123,31 @@ void picothread_test_init(void)
 
 #if EKCFG_PICOTHREAD_SEM == 1
     s_test_sem = ek_pt_sem_create(1);
-    TEST_ASSERT(s_test_sem != NULL, "create test sem failed");
+    TEST_ASSERT(!ek_is_err(s_test_sem), "create test sem failed");
     s_semA = ek_pt_create(_sem_taskA, 10, NULL);
     s_semB = ek_pt_create(_sem_taskB, 10, NULL);
     s_sem_to = ek_pt_create(_sem_timeout_demo, 10, NULL);
-    TEST_ASSERT(s_semA != NULL && s_semB != NULL && s_sem_to != NULL, "create sem tasks failed");
+    TEST_ASSERT(!ek_is_err(s_semA) && !ek_is_err(s_semB) && !ek_is_err(s_sem_to), "create sem tasks failed");
     EK_LOG_INFO("[sem] created: count=1, tasks=A/B/timeout");
 
 #endif
 
 #if EKCFG_PICOTHREAD_MSG == 1
     s_test_msg = ek_pt_msg_create(sizeof(int), 3);
-    TEST_ASSERT(s_test_msg != NULL, "create test msg failed");
+    TEST_ASSERT(!ek_is_err(s_test_msg), "create test msg failed");
     TEST_ASSERT((uint8_t *)s_test_msg->rb->data == (uint8_t *)s_test_msg->rb + sizeof(*s_test_msg->rb),
                 "dynamic msg data not inline");
     s_sender = ek_pt_create(_msg_sender, 10, NULL);
     s_receiver = ek_pt_create(_msg_receiver, 10, NULL);
     s_sender_fast = ek_pt_create(_msg_sender_fast, 10, NULL);
-    TEST_ASSERT(s_sender != NULL && s_receiver != NULL && s_sender_fast != NULL, "create msg tasks failed");
+    TEST_ASSERT(!ek_is_err(s_sender) && !ek_is_err(s_receiver) && !ek_is_err(s_sender_fast), "create msg tasks failed");
     EK_LOG_INFO("[msg] created: item_size=%u, capacity=3, tasks=send/recv/fast", (unsigned)sizeof(int));
 
 #endif
 
     // 控制器优先级最高，确保能及时挂起测试任务
     s_controller = ek_pt_create(_test_controller, 5, NULL);
-    TEST_ASSERT(s_controller != NULL, "create controller failed");
+    TEST_ASSERT(!ek_is_err(s_controller), "create controller failed");
     EK_LOG_INFO("picothread test init done");
 }
 

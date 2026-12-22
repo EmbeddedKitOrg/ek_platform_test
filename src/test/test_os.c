@@ -232,8 +232,8 @@ static void _mutex_test(void)
     OS_CHECK(ek_os_mutex_unlock(NULL) == -ENOENT, "unlock(NULL) returns -ENOENT");
 
     s_mtx = ek_os_mutex_create();
-    OS_CHECK(s_mtx != NULL, "mutex create");
-    if (!s_mtx)
+    OS_CHECK(!ek_is_err(s_mtx), "mutex create");
+    if (ek_is_err(s_mtx))
     {
         s_done = true;
         return;
@@ -292,7 +292,7 @@ static void _mutex_test(void)
 
     /* ---- 9. destroy 唤醒等待者返回 -ECANCELED ---- */
     s_mtx = ek_os_mutex_create();
-    OS_CHECK(s_mtx != NULL, "mutex create for destroy");
+    OS_CHECK(!ek_is_err(s_mtx), "mutex create for destroy");
     s_mtx_waiter_err = 1;
     if (s_mtx)
     {
@@ -310,7 +310,7 @@ static void _mutex_test(void)
 
     /* ---- 10. 持锁线程退出时由内核清理锁 ---- */
     s_mtx = ek_os_mutex_create();
-    OS_CHECK(s_mtx != NULL, "mutex create for owner exit");
+    OS_CHECK(!ek_is_err(s_mtx), "mutex create for owner exit");
     s_mtx_waiter_err = 1;
     if (s_mtx)
     {
@@ -331,8 +331,8 @@ static void _mutex_test(void)
     /* ---- 11. 优先级继承沿等待链传播 ---- */
     s_mtx_a = ek_os_mutex_create();
     s_mtx_b = ek_os_mutex_create();
-    OS_CHECK(s_mtx_a != NULL && s_mtx_b != NULL, "mutex create for inheritance chain");
-    if (s_mtx_a && s_mtx_b)
+    OS_CHECK(!ek_is_err(s_mtx_a) && !ek_is_err(s_mtx_b), "mutex create for inheritance chain");
+    if (!ek_is_err(s_mtx_a) && !ek_is_err(s_mtx_b))
     {
         int chain_low_tid = ek_os_thread_create("chain_low", _chain_low, NULL, PRIO_LOW, TEST_STACK);
         ek_os_thread_sleep(5000);
@@ -364,8 +364,8 @@ static void _mutex_test(void)
 
     /* 挂起等待锁的高优先级线程时，原持锁者的继承优先级应立即回落 */
     s_mtx = ek_os_mutex_create();
-    OS_CHECK(s_mtx != NULL, "mutex create for suspend inheritance restore");
-    if (s_mtx)
+    OS_CHECK(!ek_is_err(s_mtx), "mutex create for suspend inheritance restore");
+    if (!ek_is_err(s_mtx))
     {
         int susp_low = ek_os_thread_create("susp_low", _susp_holder, NULL, PRIO_LOW, TEST_STACK);
         ek_os_thread_sleep(5000);
@@ -390,8 +390,8 @@ static void _mutex_test(void)
 
     /* ---- 12. 静态缓冲区创建与销毁失效 ---- */
     ek_os_mutex_t *st_mtx = ek_os_mutex_create_static(s_static_mtx_mem.buf, sizeof(s_static_mtx_mem.buf));
-    OS_CHECK(st_mtx != NULL, "mutex create_static");
-    if (st_mtx)
+    OS_CHECK(!ek_is_err(st_mtx), "mutex create_static");
+    if (!ek_is_err(st_mtx))
     {
         OS_CHECK(ek_os_mutex_lock(st_mtx, 0) == 0, "lock static mutex");
         OS_CHECK(ek_os_mutex_unlock(st_mtx) == 0, "unlock static mutex");
@@ -442,14 +442,14 @@ static void *_msgq_receiver(void *arg)
 static void _msgq_test(void)
 {
     /* ---- 参数校验 ---- */
-    OS_CHECK(ek_os_msgq_create(0, 4) == NULL, "msgq create rejects zero item_size");
-    OS_CHECK(ek_os_msgq_create(4, 0) == NULL, "msgq create rejects zero depth");
-    OS_CHECK(ek_os_msgq_create_static(4, 4, NULL, 64) == NULL, "msgq create_static rejects NULL buf");
+    OS_CHECK(ek_ptr_err(ek_os_msgq_create(0, 4)) == -EINVAL, "msgq create rejects zero item_size");
+    OS_CHECK(ek_ptr_err(ek_os_msgq_create(4, 0)) == -EINVAL, "msgq create rejects zero depth");
+    OS_CHECK(ek_ptr_err(ek_os_msgq_create_static(4, 4, NULL, 64)) == -EINVAL, "msgq create_static rejects NULL buf");
 
     /* ---- 动态创建、空队列与非阻塞语义 ---- */
     s_q = ek_os_msgq_create(sizeof(uint32_t), 4);
-    OS_CHECK(s_q != NULL, "msgq create");
-    if (!s_q)
+    OS_CHECK(!ek_is_err(s_q), "msgq create");
+    if (ek_is_err(s_q))
     {
         EK_LOG_INFO("msgq_test finished: FAILED");
         s_done = true;
@@ -500,8 +500,8 @@ static void _msgq_test(void)
 
     /* ---- 满队列阻塞发送者，被 recv 唤醒 ---- */
     s_q = ek_os_msgq_create(sizeof(uint32_t), 1);
-    OS_CHECK(s_q != NULL, "msgq create depth 1");
-    if (!s_q)
+    OS_CHECK(!ek_is_err(s_q), "msgq create depth 1");
+    if (ek_is_err(s_q))
     {
         EK_LOG_INFO("msgq_test finished: FAILED");
         s_done = true;
@@ -557,8 +557,8 @@ static void _msgq_test(void)
     } st_mem;
 
     ek_os_msgq_t *st_q = ek_os_msgq_create_static(sizeof(uint32_t), 2, st_mem.buf, sizeof(st_mem.buf));
-    OS_CHECK(st_q != NULL, "msgq create_static");
-    if (st_q)
+    OS_CHECK(!ek_is_err(st_q), "msgq create_static");
+    if (!ek_is_err(st_q))
     {
         v = 0xABCDU;
         OS_CHECK(ek_os_msgq_send(st_q, &v, 0) == 0, "static: send");
@@ -665,8 +665,8 @@ static void _condvar_test(void)
 
     s_cv = ek_os_condvar_create();
     s_cv_mtx = ek_os_mutex_create();
-    OS_CHECK(s_cv != NULL && s_cv_mtx != NULL, "condvar and mutex create");
-    if (!s_cv || !s_cv_mtx)
+    OS_CHECK(!ek_is_err(s_cv) && !ek_is_err(s_cv_mtx), "condvar and mutex create");
+    if (ek_is_err(s_cv) || ek_is_err(s_cv_mtx))
     {
         if (s_cv)
         {
@@ -787,8 +787,8 @@ static void _condvar_test(void)
     /* 持锁 signal 触发 Wait Morphing + 优先级继承 + 原超时解除与锁计数校验 */
     s_cv = ek_os_condvar_create();
     s_cv_mtx = ek_os_mutex_create();
-    OS_CHECK(s_cv != NULL && s_cv_mtx != NULL, "condvar and mutex create for wait morphing");
-    if (s_cv && s_cv_mtx)
+    OS_CHECK(!ek_is_err(s_cv) && !ek_is_err(s_cv_mtx), "condvar and mutex create for wait morphing");
+    if (!ek_is_err(s_cv) && !ek_is_err(s_cv_mtx))
     {
         s_cv_wait_err[0] = 1;
         s_cv_unlock_err[0] = 1;
@@ -815,18 +815,19 @@ static void _condvar_test(void)
     }
 
     /* 静态创建边界与销毁后拒绝访问 */
-    OS_CHECK(ek_os_condvar_create_static(NULL, sizeof(s_static_cv_mem.buf)) == NULL,
-             "condvar create_static(NULL) returns NULL");
-    OS_CHECK(ek_os_condvar_create_static(s_static_cv_mem.buf, EK_OS_CONDVAR_STATIC_BUF_SIZE - 1U) == NULL,
-             "condvar create_static undersized returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_condvar_create_static(NULL, sizeof(s_static_cv_mem.buf))) == -EINVAL,
+             "condvar create_static(NULL) returns -EINVAL");
+    OS_CHECK(ek_ptr_err(ek_os_condvar_create_static(s_static_cv_mem.buf, EK_OS_CONDVAR_STATIC_BUF_SIZE - 1U)) ==
+                 -EINVAL,
+             "condvar create_static undersized returns -EINVAL");
 
     _Alignas(ek_os_condvar_t) uint8_t unaligned_buf[EK_OS_CONDVAR_STATIC_BUF_SIZE + sizeof(void *)];
-    OS_CHECK(ek_os_condvar_create_static(unaligned_buf + 1U, EK_OS_CONDVAR_STATIC_BUF_SIZE) == NULL,
-             "condvar create_static unaligned returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_condvar_create_static(unaligned_buf + 1U, EK_OS_CONDVAR_STATIC_BUF_SIZE)) == -EINVAL,
+             "condvar create_static unaligned returns -EINVAL");
 
     ek_os_condvar_t *st_cv = ek_os_condvar_create_static(s_static_cv_mem.buf, sizeof(s_static_cv_mem.buf));
-    OS_CHECK(st_cv != NULL, "condvar create_static");
-    if (st_cv)
+    OS_CHECK(!ek_is_err(st_cv), "condvar create_static");
+    if (!ek_is_err(st_cv))
     {
         OS_CHECK(ek_os_condvar_signal(st_cv) == 0, "signal static condvar");
         OS_CHECK(ek_os_condvar_broadcast(st_cv) == 0, "broadcast static condvar");
@@ -886,14 +887,14 @@ static void *_bar_single_waiter(void *arg)
 static void _barrier_test(void)
 {
     /* 参数边界 */
-    OS_CHECK(ek_os_barrier_create(0U) == NULL, "barrier create(0) returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_barrier_create(0U)) == -EINVAL, "barrier create(0) returns -EINVAL");
     OS_CHECK(ek_os_barrier_wait(NULL, 0) == -ENOENT, "barrier wait(NULL) returns -ENOENT");
     OS_CHECK(ek_os_barrier_reset(NULL, 2U) == -ENOENT, "barrier reset(NULL) returns -ENOENT");
 
     /* 单线程 expected == 1 与周期复用 */
     ek_os_barrier_t *b1 = ek_os_barrier_create(1U);
-    OS_CHECK(b1 != NULL, "barrier create(1)");
-    if (b1)
+    OS_CHECK(!ek_is_err(b1), "barrier create(1)");
+    if (!ek_is_err(b1))
     {
         for (int r = 0; r < 3; r++)
         {
@@ -904,8 +905,8 @@ static void _barrier_test(void)
 
     /* 多线程 3 线程 x 3 轮周期同步 + 等待中 reset 返回 -EBUSY */
     s_bar = ek_os_barrier_create(3U);
-    OS_CHECK(s_bar != NULL, "barrier create(3)");
-    if (!s_bar)
+    OS_CHECK(!ek_is_err(s_bar), "barrier create(3)");
+    if (ek_is_err(s_bar))
     {
         s_done = true;
         return;
@@ -983,20 +984,22 @@ static void _barrier_test(void)
     OS_CHECK(s_bar_single_err == -ECANCELED, "destroy wakes barrier waiter with -ECANCELED");
 
     /* 静态缓冲区创建边界与销毁后拒绝访问 */
-    OS_CHECK(ek_os_barrier_create_static(NULL, sizeof(s_static_bar_mem.buf), 1U) == NULL,
-             "barrier create_static(NULL) returns NULL");
-    OS_CHECK(ek_os_barrier_create_static(s_static_bar_mem.buf, EK_OS_BARRIER_STATIC_BUF_SIZE - 1U, 1U) == NULL,
-             "barrier create_static undersized returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_barrier_create_static(NULL, sizeof(s_static_bar_mem.buf), 1U)) == -EINVAL,
+             "barrier create_static(NULL) returns -EINVAL");
+    OS_CHECK(ek_ptr_err(ek_os_barrier_create_static(s_static_bar_mem.buf, EK_OS_BARRIER_STATIC_BUF_SIZE - 1U, 1U)) ==
+                 -EINVAL,
+             "barrier create_static undersized returns -EINVAL");
 
     _Alignas(ek_os_barrier_t) uint8_t unaligned_bar_buf[EK_OS_BARRIER_STATIC_BUF_SIZE + sizeof(void *)];
-    OS_CHECK(ek_os_barrier_create_static(unaligned_bar_buf + 1U, EK_OS_BARRIER_STATIC_BUF_SIZE, 1U) == NULL,
-             "barrier create_static unaligned returns NULL");
-    OS_CHECK(ek_os_barrier_create_static(s_static_bar_mem.buf, sizeof(s_static_bar_mem.buf), 0U) == NULL,
-             "barrier create_static(0) returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_barrier_create_static(unaligned_bar_buf + 1U, EK_OS_BARRIER_STATIC_BUF_SIZE, 1U)) ==
+                 -EINVAL,
+             "barrier create_static unaligned returns -EINVAL");
+    OS_CHECK(ek_ptr_err(ek_os_barrier_create_static(s_static_bar_mem.buf, sizeof(s_static_bar_mem.buf), 0U)) == -EINVAL,
+             "barrier create_static(0) returns -EINVAL");
 
     ek_os_barrier_t *st_bar = ek_os_barrier_create_static(s_static_bar_mem.buf, sizeof(s_static_bar_mem.buf), 1U);
-    OS_CHECK(st_bar != NULL, "barrier create_static");
-    if (st_bar)
+    OS_CHECK(!ek_is_err(st_bar), "barrier create_static");
+    if (!ek_is_err(st_bar))
     {
         OS_CHECK(ek_os_barrier_wait(st_bar, 0) == 0, "wait static barrier(1)");
         OS_CHECK(ek_os_barrier_reset(st_bar, 2U) == 0, "reset static barrier");
@@ -1080,8 +1083,8 @@ static void _fifo_test(void)
     OS_CHECK(ek_os_fifo_peek(NULL, &out) == -ENOENT, "fifo peek(NULL) returns -ENOENT");
 
     s_fifo = ek_os_fifo_create();
-    OS_CHECK(s_fifo != NULL, "fifo create");
-    if (!s_fifo)
+    OS_CHECK(!ek_is_err(s_fifo), "fifo create");
+    if (ek_is_err(s_fifo))
     {
         s_done = true;
         return;
@@ -1186,18 +1189,18 @@ static void _fifo_test(void)
     OS_CHECK(s_fifo_get_err[0] == -ECANCELED, "destroy wakes fifo waiter with -ECANCELED");
 
     /* 静态缓冲区创建边界与销毁后拒绝访问 */
-    OS_CHECK(ek_os_fifo_create_static(NULL, sizeof(s_static_fifo_mem.buf)) == NULL,
-             "fifo create_static(NULL) returns NULL");
-    OS_CHECK(ek_os_fifo_create_static(s_static_fifo_mem.buf, EK_OS_FIFO_STATIC_BUF_SIZE - 1U) == NULL,
-             "fifo create_static undersized returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_fifo_create_static(NULL, sizeof(s_static_fifo_mem.buf))) == -EINVAL,
+             "fifo create_static(NULL) returns -EINVAL");
+    OS_CHECK(ek_ptr_err(ek_os_fifo_create_static(s_static_fifo_mem.buf, EK_OS_FIFO_STATIC_BUF_SIZE - 1U)) == -EINVAL,
+             "fifo create_static undersized returns -EINVAL");
 
     _Alignas(ek_os_fifo_t) uint8_t unaligned_fifo_buf[EK_OS_FIFO_STATIC_BUF_SIZE + sizeof(void *)];
-    OS_CHECK(ek_os_fifo_create_static(unaligned_fifo_buf + 1U, EK_OS_FIFO_STATIC_BUF_SIZE) == NULL,
-             "fifo create_static unaligned returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_fifo_create_static(unaligned_fifo_buf + 1U, EK_OS_FIFO_STATIC_BUF_SIZE)) == -EINVAL,
+             "fifo create_static unaligned returns -EINVAL");
 
     ek_os_fifo_t *st_fifo = ek_os_fifo_create_static(s_static_fifo_mem.buf, sizeof(s_static_fifo_mem.buf));
-    OS_CHECK(st_fifo != NULL, "fifo create_static");
-    if (st_fifo)
+    OS_CHECK(!ek_is_err(st_fifo), "fifo create_static");
+    if (!ek_is_err(st_fifo))
     {
         OS_CHECK(ek_os_fifo_put(st_fifo, &s_fifo_items[0]) == 0, "put static fifo");
         OS_CHECK(ek_os_fifo_peek(st_fifo, &out) == 0 && out == &s_fifo_items[0], "peek static fifo");
@@ -1386,9 +1389,10 @@ static void _workq_test(void)
     OS_CHECK(ek_os_work_delay_init(NULL, _wq_delay_cb) == -ENOENT, "work_delay_init(NULL) returns -ENOENT");
     OS_CHECK(ek_os_work_delay_init(&bad_dw, NULL) == -EINVAL, "work_delay_init(NULL fn) returns -EINVAL");
     OS_CHECK(ek_os_work_state(NULL) == -ENOENT, "work_state(NULL) returns -ENOENT");
-    OS_CHECK(ek_os_workq_create(NULL, PRIO_MID, TEST_STACK) == NULL, "workq_create(NULL name) returns NULL");
-    OS_CHECK(ek_os_workq_create("wq_tiny", PRIO_MID, EKCFG_OS_THREAD_MIN_STACK - 1U) == NULL,
-             "workq_create undersized stack returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_workq_create(NULL, PRIO_MID, TEST_STACK)) == -EINVAL,
+             "workq_create(NULL name) returns -EINVAL");
+    OS_CHECK(ek_ptr_err(ek_os_workq_create("wq_tiny", PRIO_MID, EKCFG_OS_THREAD_MIN_STACK - 1U)) == -EINVAL,
+             "workq_create undersized stack returns -EINVAL");
     OS_CHECK(ek_os_workq_submit(NULL, &bad_w) == -ENOENT, "workq_submit(NULL wq) returns -ENOENT");
     OS_CHECK(ek_os_workq_schedule(NULL, &bad_dw, 0) == -ENOENT, "workq_schedule(NULL wq) returns -ENOENT");
     OS_CHECK(ek_os_workq_reschedule(NULL, &bad_dw, 0) == -ENOENT, "workq_reschedule(NULL wq) returns -ENOENT");
@@ -1397,8 +1401,8 @@ static void _workq_test(void)
     OS_CHECK(ek_os_workq_flush(NULL, 0) == -ENOENT, "workq_flush(NULL) returns -ENOENT");
 
     ek_os_workq_t *wq = ek_os_workq_create("wq_dyn", PRIO_MID, TEST_STACK);
-    OS_CHECK(wq != NULL, "workq_create");
-    if (!wq)
+    OS_CHECK(!ek_is_err(wq), "workq_create");
+    if (ek_is_err(wq))
     {
         s_done = true;
         return;
@@ -1479,8 +1483,8 @@ static void _workq_test(void)
     /* 5. 非阻塞 cancel、运行中 cancel_sync、flush 超时与 -EDEADLK 自检测 */
     ek_os_sem_t *started_sem = ek_os_sem_create(0);
     ek_os_sem_t *gate_sem = ek_os_sem_create(0);
-    OS_CHECK(started_sem != NULL && gate_sem != NULL, "create sync sems for cancel test");
-    if (started_sem && gate_sem)
+    OS_CHECK(!ek_is_err(started_sem) && !ek_is_err(gate_sem), "create sync sems for cancel test");
+    if (!ek_is_err(started_sem) && !ek_is_err(gate_sem))
     {
         wq_blocker_ctx_t bctx = {
             .wq = wq,
@@ -1562,27 +1566,27 @@ static void _workq_test(void)
     wq = NULL;
 
     /* 6. 静态工作队列创建校验、destroy 清理延时链表与销毁后拒绝访问 */
-    OS_CHECK(ek_os_workq_create_static(NULL, sizeof(s_static_wq_mem.buf), "st", PRIO_MID) == NULL,
-             "workq_create_static(NULL) returns NULL");
-    OS_CHECK(ek_os_workq_create_static(
-                 s_static_wq_mem.buf, EK_OS_WORKQ_STATIC_BUF_SIZE(EKCFG_OS_THREAD_MIN_STACK) - 1U, "st", PRIO_MID) ==
-                 NULL,
-             "workq_create_static undersized returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_workq_create_static(NULL, sizeof(s_static_wq_mem.buf), "st", PRIO_MID)) == -EINVAL,
+             "workq_create_static(NULL) returns -EINVAL");
+    OS_CHECK(ek_ptr_err(ek_os_workq_create_static(
+                 s_static_wq_mem.buf, EK_OS_WORKQ_STATIC_BUF_SIZE(EKCFG_OS_THREAD_MIN_STACK) - 1U, "st", PRIO_MID)) ==
+                 -EINVAL,
+             "workq_create_static undersized returns -EINVAL");
 
-    union
+    static union
     {
         ek_os_workq_t workq;
         uint64_t align;
         uint8_t buf[EK_OS_WORKQ_STATIC_BUF_SIZE(TEST_STACK) + 8U];
     } unaligned_wq_mem;
-    OS_CHECK(ek_os_workq_create_static(unaligned_wq_mem.buf + 1U, sizeof(unaligned_wq_mem.buf) - 1U, "st", PRIO_MID) ==
-                 NULL,
-             "workq_create_static unaligned returns NULL");
+    OS_CHECK(ek_ptr_err(ek_os_workq_create_static(
+                 unaligned_wq_mem.buf + 1U, sizeof(unaligned_wq_mem.buf) - 1U, "st", PRIO_MID)) == -EINVAL,
+             "workq_create_static unaligned returns -EINVAL");
 
     ek_os_workq_t *st_wq =
         ek_os_workq_create_static(s_static_wq_mem.buf, sizeof(s_static_wq_mem.buf), "wq_st", PRIO_MID);
-    OS_CHECK(st_wq != NULL, "workq_create_static");
-    if (st_wq)
+    OS_CHECK(!ek_is_err(st_wq), "workq_create_static");
+    if (!ek_is_err(st_wq))
     {
         ek_os_work_t run_w;
         ek_os_work_delay_t pend_dw;
@@ -1632,8 +1636,8 @@ static void _workq_test(void)
                  "isr workq executes direct work");
 
         s_wq_isr_sem = ek_os_sem_create(0);
-        OS_CHECK(s_wq_isr_sem != NULL, "create sem for EK_DEFINE_OS_WORKQ_ISR test");
-        if (s_wq_isr_sem)
+        OS_CHECK(!ek_is_err(s_wq_isr_sem), "create sem for EK_DEFINE_OS_WORKQ_ISR test");
+        if (!ek_is_err(s_wq_isr_sem))
         {
             s_wq_isr_top_cnt = 0;
             s_wq_isr_bottom_cnt = 0;
@@ -1726,8 +1730,8 @@ static void *_test_main(void *arg)
 
     /* ---- 2. 信号量：阻塞 + give 唤醒 ---- */
     s_sem = ek_os_sem_create(0);
-    OS_CHECK(s_sem != NULL, "sem create");
-    if (!s_sem)
+    OS_CHECK(!ek_is_err(s_sem), "sem create");
+    if (ek_is_err(s_sem))
     {
         s_done = true;
         for (;;) ek_os_thread_sleep(1000);

@@ -134,8 +134,10 @@ void tm_thread_sleep(int seconds)
 int tm_queue_create(int queue_id)
 {
     if (queue_id < 0 || queue_id >= TM_MAX_QUEUES || s_tm_queues[queue_id] != NULL) return TM_ERROR;
-    s_tm_queues[queue_id] = ek_os_msgq_create(TM_QUEUE_ITEM_SIZE, TM_QUEUE_DEPTH);
-    return s_tm_queues[queue_id] ? TM_SUCCESS : TM_ERROR;
+    ek_os_msgq_t *q = ek_os_msgq_create(TM_QUEUE_ITEM_SIZE, TM_QUEUE_DEPTH);
+    if (ek_is_err(q)) return TM_ERROR;
+    s_tm_queues[queue_id] = q;
+    return TM_SUCCESS;
 }
 
 int tm_queue_send(int queue_id, unsigned long *message_ptr)
@@ -153,8 +155,10 @@ int tm_queue_receive(int queue_id, unsigned long *message_ptr)
 int tm_semaphore_create(int semaphore_id)
 {
     if (semaphore_id < 0 || semaphore_id >= TM_MAX_SEMS || s_tm_sems[semaphore_id] != NULL) return TM_ERROR;
-    s_tm_sems[semaphore_id] = ek_os_sem_create(1U);
-    return s_tm_sems[semaphore_id] ? TM_SUCCESS : TM_ERROR;
+    ek_os_sem_t *s = ek_os_sem_create(1U);
+    if (ek_is_err(s)) return TM_ERROR;
+    s_tm_sems[semaphore_id] = s;
+    return TM_SUCCESS;
 }
 
 int tm_semaphore_get(int semaphore_id)
