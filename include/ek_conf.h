@@ -43,6 +43,8 @@
 #define EKCFG_HEAP_TLSF (1)
 #define EKCFG_HEAP_SECTION ".tcmram"
 #define EKCFG_HEAP_SIZE (65536)
+#define EKCFG_SLAB (1)
+#define EKCFG_ARENA (1)
 
 /* ========================================================================
  * 容器与工具模块
