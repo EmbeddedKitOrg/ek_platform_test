@@ -57,6 +57,7 @@ int os_test_run(void);
 int workq_test_run(void);
 int timeslice_test_run(void);
 int event_test_run(void);
+int timer_test_run(void);
 int os_conformance_test(void);
 void os_stackoverflow_test(void);
 int fpu_test(void);

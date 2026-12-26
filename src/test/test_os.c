@@ -58,7 +58,7 @@ static volatile uint8_t s_inh_low_prio_after;
 
 static union
 {
-    ek_os_mutex_t align;
+    void *align;
     uint8_t buf[EK_OS_MUTEX_STATIC_BUF_SIZE];
 } s_static_mtx_mem;
 
@@ -72,7 +72,7 @@ static volatile int s_cv_unlock_err[4];
 
 static union
 {
-    ek_os_condvar_t align;
+    void *align;
     uint8_t buf[EK_OS_CONDVAR_STATIC_BUF_SIZE];
 } s_static_cv_mem;
 
@@ -552,7 +552,7 @@ static void _msgq_test(void)
     /* ---- 静态缓冲区创建 ---- */
     static union
     {
-        ek_os_msgq_t align;
+        void *align;
         uint8_t buf[EK_OS_MSGQ_STATIC_BUF_SIZE(sizeof(uint32_t), 2)];
     } st_mem;
 
@@ -821,7 +821,7 @@ static void _condvar_test(void)
                  -EINVAL,
              "condvar create_static undersized returns -EINVAL");
 
-    _Alignas(ek_os_condvar_t) uint8_t unaligned_buf[EK_OS_CONDVAR_STATIC_BUF_SIZE + sizeof(void *)];
+    _Alignas(EK_OS_CONDVAR_STATIC_ALIGN) uint8_t unaligned_buf[EK_OS_CONDVAR_STATIC_BUF_SIZE + sizeof(void *)];
     OS_CHECK(ek_ptr_err(ek_os_condvar_create_static(unaligned_buf + 1U, EK_OS_CONDVAR_STATIC_BUF_SIZE)) == -EINVAL,
              "condvar create_static unaligned returns -EINVAL");
 
@@ -856,7 +856,7 @@ static volatile int s_bar_single_err;
 
 static union
 {
-    ek_os_barrier_t align;
+    void *align;
     uint8_t buf[EK_OS_BARRIER_STATIC_BUF_SIZE];
 } s_static_bar_mem;
 
@@ -946,20 +946,19 @@ static void _barrier_test(void)
         OS_CHECK(s_bar_passed[r] == 2 && s_bar_cycle_err[0][r] == 0 && s_bar_cycle_err[1][r] == 0,
                  "barrier cycle round released both workers with 0");
     }
-    OS_CHECK(s_bar->count == 0U, "barrier count reset to 0 after cycles");
+    OS_CHECK(ek_os_barrier_reset(s_bar, 2U) == 0, "barrier idle after cycles (count == 0)");
 
     /* 非阻塞 -EAGAIN、超时 -ETIMEDOUT、count 自动回滚及 reset */
     OS_CHECK(ek_os_barrier_wait(s_bar, 0) == -EAGAIN, "non-blocking wait not full returns -EAGAIN");
-    OS_CHECK(s_bar->count == 0U, "barrier count unchanged after -EAGAIN");
+    OS_CHECK(ek_os_barrier_reset(s_bar, 2U) == 0, "barrier count unchanged after -EAGAIN");
 
     uint64_t t0 = ek_os_kernel_time();
     int terr = ek_os_barrier_wait(s_bar, 5000);
     uint64_t t1 = ek_os_kernel_time();
     OS_CHECK(terr == -ETIMEDOUT, "timed wait returns -ETIMEDOUT");
     OS_CHECK((t1 - t0) >= 4000ULL, "barrier timed wait lasts >= 4 ms");
-    OS_CHECK(s_bar->count == 0U, "barrier count rolled back after -ETIMEDOUT");
     OS_CHECK(ek_os_barrier_reset(s_bar, 0U) == -EINVAL, "reset(0) returns -EINVAL");
-    OS_CHECK(ek_os_barrier_reset(s_bar, 2U) == 0, "reset(2) succeeds when idle");
+    OS_CHECK(ek_os_barrier_reset(s_bar, 2U) == 0, "reset(2) succeeds after -ETIMEDOUT rollback");
 
     /* 等待期间被 suspend 打断返回 -EINTR 与 count 回滚 */
     s_bar_single_err = 1;
@@ -970,7 +969,7 @@ static void _barrier_test(void)
     OS_CHECK(ek_os_thread_resume(susp_tid) == 0, "resume suspended barrier waiter");
     OS_CHECK(ek_os_thread_join(susp_tid, -1, NULL) == 0, "join suspended barrier waiter");
     OS_CHECK(s_bar_single_err == -EINTR, "suspended barrier waiter returns -EINTR");
-    OS_CHECK(s_bar->count == 0U, "barrier count rolled back after -EINTR");
+    OS_CHECK(ek_os_barrier_reset(s_bar, 2U) == 0, "barrier count rolled back after -EINTR");
     OS_CHECK(ek_os_barrier_wait(s_bar, 0) == -EAGAIN, "barrier still requires 2 threads after -EINTR rollback");
 
     /* destroy 唤醒等待者返回 -ECANCELED */
@@ -990,7 +989,7 @@ static void _barrier_test(void)
                  -EINVAL,
              "barrier create_static undersized returns -EINVAL");
 
-    _Alignas(ek_os_barrier_t) uint8_t unaligned_bar_buf[EK_OS_BARRIER_STATIC_BUF_SIZE + sizeof(void *)];
+    _Alignas(EK_OS_BARRIER_STATIC_ALIGN) uint8_t unaligned_bar_buf[EK_OS_BARRIER_STATIC_BUF_SIZE + sizeof(void *)];
     OS_CHECK(ek_ptr_err(ek_os_barrier_create_static(unaligned_bar_buf + 1U, EK_OS_BARRIER_STATIC_BUF_SIZE, 1U)) ==
                  -EINVAL,
              "barrier create_static unaligned returns -EINVAL");
@@ -1049,7 +1048,7 @@ static volatile int s_fifo_wake_idx;
 
 static union
 {
-    ek_os_fifo_t align;
+    void *align;
     uint8_t buf[EK_OS_FIFO_STATIC_BUF_SIZE];
 } s_static_fifo_mem;
 
@@ -1194,7 +1193,7 @@ static void _fifo_test(void)
     OS_CHECK(ek_ptr_err(ek_os_fifo_create_static(s_static_fifo_mem.buf, EK_OS_FIFO_STATIC_BUF_SIZE - 1U)) == -EINVAL,
              "fifo create_static undersized returns -EINVAL");
 
-    _Alignas(ek_os_fifo_t) uint8_t unaligned_fifo_buf[EK_OS_FIFO_STATIC_BUF_SIZE + sizeof(void *)];
+    _Alignas(EK_OS_FIFO_STATIC_ALIGN) uint8_t unaligned_fifo_buf[EK_OS_FIFO_STATIC_BUF_SIZE + sizeof(void *)];
     OS_CHECK(ek_ptr_err(ek_os_fifo_create_static(unaligned_fifo_buf + 1U, EK_OS_FIFO_STATIC_BUF_SIZE)) == -EINVAL,
              "fifo create_static unaligned returns -EINVAL");
 
@@ -1277,7 +1276,7 @@ static ek_os_workq_t *s_wq_self_q;
 
 static union
 {
-    ek_os_workq_t workq;
+    void *ptr_align;
     uint64_t align;
     uint8_t buf[EK_OS_WORKQ_STATIC_BUF_SIZE(TEST_STACK)];
 } s_static_wq_mem;
@@ -1575,7 +1574,7 @@ static void _workq_test(void)
 
     static union
     {
-        ek_os_workq_t workq;
+        void *ptr_align;
         uint64_t align;
         uint8_t buf[EK_OS_WORKQ_STATIC_BUF_SIZE(TEST_STACK) + 8U];
     } unaligned_wq_mem;

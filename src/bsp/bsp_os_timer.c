@@ -4,7 +4,7 @@
 
 #    include "ek/core/arch.h"
 #    include "ek/core/export.h"
-#    include "ek/os/timer_ext.h"
+#    include "ek/os/tickless.h"
 
 #    define OS_TIMER           TIMER4
 #    define OS_TIMER_RCU       RCU_TIMER4
@@ -13,7 +13,7 @@
 #    define OS_TIMER_TICK_HZ   (1000000U)
 #    define OS_DEFAULT_CORE_HZ (240000000U)
 
-static ek_os_timer_ext_t s_timer_ext = EK_OS_TIMER_EXT_INIT(32);
+static ek_os_tickless_t s_tickless = EK_OS_TICKLESS_INIT(32);
 
 static uint32_t _core_hz(void)
 {
@@ -33,11 +33,11 @@ static uint64_t _os_now_us(void)
 {
     uint32_t flags = ek_arch_irq_lock();
     uint32_t cnt = timer_counter_read(OS_TIMER);
-    if (ek_os_timer_ext_sync_overflow(&s_timer_ext, cnt, timer_flag_get(OS_TIMER, TIMER_FLAG_UP) != RESET))
+    if (ek_os_tickless_sync_overflow(&s_tickless, cnt, timer_flag_get(OS_TIMER, TIMER_FLAG_UP) != RESET))
     {
         timer_flag_clear(OS_TIMER, TIMER_FLAG_UP);
     }
-    uint64_t us = ek_os_timer_ext_now(&s_timer_ext, cnt);
+    uint64_t us = ek_os_tickless_now(&s_tickless, cnt);
     ek_arch_irq_unlock(flags);
     return us;
 }
@@ -63,14 +63,14 @@ static void _os_set_timeout_us(int64_t delta_us)
         return;
     }
 
-    uint32_t target = ek_os_timer_ext_calc_target(&s_timer_ext, timer_counter_read(OS_TIMER), delta_us);
+    uint32_t target = ek_os_tickless_calc_target(&s_tickless, timer_counter_read(OS_TIMER), delta_us);
 
     timer_channel_output_pulse_value_config(OS_TIMER, OS_TIMER_CH, target);
     timer_flag_clear(OS_TIMER, TIMER_FLAG_CH0);
     timer_interrupt_enable(OS_TIMER, TIMER_INT_CH0);
 
     // 防止极短超时在配置期间已被计数器越过而漏掉比较匹配
-    if (ek_os_timer_ext_is_expired(&s_timer_ext, target, timer_counter_read(OS_TIMER)))
+    if (ek_os_tickless_is_expired(&s_tickless, target, timer_counter_read(OS_TIMER)))
     {
         timer_event_software_generate(OS_TIMER, TIMER_EVENT_SRC_CH0G);
     }
@@ -86,7 +86,7 @@ static void _os_timer_irq_handler(void)
     if (timer_interrupt_flag_get(OS_TIMER, TIMER_INT_FLAG_UP) != RESET)
     {
         timer_interrupt_flag_clear(OS_TIMER, TIMER_INT_FLAG_UP);
-        ek_os_timer_ext_overflow(&s_timer_ext);
+        ek_os_tickless_overflow(&s_tickless);
     }
 
     if (timer_interrupt_flag_get(OS_TIMER, TIMER_INT_FLAG_CH0) != RESET)
@@ -117,7 +117,7 @@ static void _os_timer_init(void)
     cfg.prescaler = _timer_prescaler();
     cfg.alignedmode = TIMER_COUNTER_EDGE;
     cfg.counterdirection = TIMER_COUNTER_UP;
-    cfg.period = ek_os_timer_ext_mask(&s_timer_ext);
+    cfg.period = ek_os_tickless_mask(&s_tickless);
     cfg.clockdivision = TIMER_CKDIV_DIV1;
     timer_init(OS_TIMER, &cfg);
 
@@ -125,7 +125,7 @@ static void _os_timer_init(void)
     timer_channel_output_shadow_config(OS_TIMER, OS_TIMER_CH, TIMER_OC_SHADOW_DISABLE);
     timer_update_source_config(OS_TIMER, TIMER_UPDATE_SRC_REGULAR);
 
-    ek_os_timer_ext_reset(&s_timer_ext);
+    ek_os_tickless_reset(&s_tickless);
     timer_counter_value_config(OS_TIMER, 0U);
     timer_flag_clear(OS_TIMER, TIMER_FLAG_UP);
     timer_flag_clear(OS_TIMER, TIMER_FLAG_CH0);

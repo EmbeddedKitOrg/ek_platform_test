@@ -73,7 +73,7 @@ static void _test_create_and_validation(void)
     EK_LOG_INFO("--- 1. 创建/销毁与参数校验 ---");
 
     /* 静态创建非法参数检查 */
-    uint8_t small_buf[4] __EK_ALIGNED(alignof(ek_os_event_t));
+    uint8_t small_buf[4] __EK_ALIGNED(EK_OS_EVENT_STATIC_ALIGN);
     ek_os_event_t *bad = ek_os_event_create_static(NULL, EK_OS_EVENT_STATIC_BUF_SIZE);
     EV_CHECK(ek_is_err(bad) && ek_ptr_err(bad) == -EINVAL, "create_static(NULL) -> -EINVAL");
 

@@ -1067,19 +1067,19 @@ static void _test_hw_isr_stress(void)
 
 static union
 {
-    ek_os_sem_t align;
+    void *align;
     uint8_t buf[EK_OS_SEM_STATIC_BUF_SIZE];
 } s_act_sem_buf;
 
 static union
 {
-    ek_os_barrier_t align;
+    void *align;
     uint8_t buf[EK_OS_BARRIER_STATIC_BUF_SIZE];
 } s_act_bar_buf;
 
 static union
 {
-    ek_os_fifo_t align;
+    void *align;
     uint8_t buf[EK_OS_FIFO_STATIC_BUF_SIZE];
 } s_act_fifo_buf;
 

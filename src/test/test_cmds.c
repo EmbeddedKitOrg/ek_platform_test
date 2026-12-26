@@ -172,6 +172,15 @@ static int _cmd_test_event(int argc, char *argv[], void *sh)
 }
 EK_DEFINE_SHELL_CMD(test_event, _cmd_test_event);
 
+static int _cmd_test_timer(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(argc);
+    __EK_UNUSED(argv);
+    __EK_UNUSED(sh);
+    return timer_test_run();
+}
+EK_DEFINE_SHELL_CMD(test_timer, _cmd_test_timer);
+
 #    if EKCFG_OS_KERNEL_TIMESLICE == 1
 static int _cmd_test_timeslice(int argc, char *argv[], void *sh)
 {
