@@ -171,7 +171,7 @@ else()
 
     ek_platform_pack_image(
         TARGET ${CMAKE_PROJECT_NAME}
-        VERSION 17
+        VERSION 18
         OTA
     )
 endif()

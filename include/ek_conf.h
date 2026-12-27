@@ -8,18 +8,10 @@
 #ifndef EK_CONF_H
 #define EK_CONF_H
 
-/* ========================================================================
- * 平台 / 运行环境
- * ======================================================================== */
-
 #define EKCFG_MINIMAL (0)
-#define EKCFG_NEWLIB (0)
-#define EKCFG_IO_LWPRTF (0)
-#define EKCFG_STATIC_ALLOC (1)
-#define EKCFG_IO_CONSOLE_PATH "/dev/uart0"
 
 /* ========================================================================
- * Arch 架构模块
+ * Architecture
  * ======================================================================== */
 
 #define EKCFG_ARCH (1)
@@ -27,19 +19,22 @@
 #define EKCFG_ARCH_IRQ_COUNT (91)
 
 /* ========================================================================
- * Export / Assert / Log 核心服务
+ * Core Services
  * ======================================================================== */
 
 #define EKCFG_EXPORT (1)
 #define EKCFG_ERR_NAME (1)
+#define EKCFG_NEWLIB (0)
+#define EKCFG_IO_LWPRTF (0)
 #define EKCFG_LOG (1)
 #define EKCFG_LOG_COLOR (1)
 #define EKCFG_LOG_BUF_SIZE (128)
 
 /* ========================================================================
- * Heap 内存堆模块
+ * Memory & Allocator
  * ======================================================================== */
 
+#define EKCFG_STATIC_ALLOC (1)
 #define EKCFG_HEAP_TLSF (1)
 #define EKCFG_HEAP_SECTION ".tcmram"
 #define EKCFG_HEAP_SIZE (65536)
@@ -47,7 +42,7 @@
 #define EKCFG_ARENA (1)
 
 /* ========================================================================
- * 容器与工具模块
+ * Containers
  * ======================================================================== */
 
 #define EKCFG_STR (1)
@@ -63,53 +58,54 @@
 #define EKCFG_SHARED_PTR (0)
 
 /* ========================================================================
- * 调度器与微线程
+ * Scheduler & RTOS
  * ======================================================================== */
 
 #define EKCFG_EVOKE (0)
+#define EKCFG_OS (1)
 #define EKCFG_PICOTHREAD (1)
 #define EKCFG_PICOTHREAD_SEM (1)
 #define EKCFG_PICOTHREAD_MSG (1)
 #define EKCFG_PT_PRIO_LOWEST (31)
-#define EKCFG_OS (1)
 #define EKCFG_OS_KERNEL_TIMEBASE_HZ (1000000)
+#define EKCFG_OS_THREADS_MAX (16)
+#define EKCFG_OS_THREAD_MIN_PRIO (31)
+#define EKCFG_OS_THREAD_NAME_LEN (16)
+#define EKCFG_OS_THREAD_MIN_STACK (256)
+#define EKCFG_OS_IDLE_THREAD_STACK (512)
 #define EKCFG_OS_KERNEL_STACKOVERFLOW_CHECK (2)
 #define EKCFG_OS_KERNEL_STATS (1)
 #define EKCFG_OS_KERNEL_TIMESLICE (1)
 #define EKCFG_OS_KERNEL_TIMESLICE_MS (1)
 #define EKCFG_OS_KERNEL_TIMESLICE_PRIO (0)
-#define EKCFG_OS_THREAD_NAME_LEN (16)
-#define EKCFG_OS_THREADS_MAX (16)
-#define EKCFG_OS_THREAD_MIN_STACK (256)
-#define EKCFG_OS_THREAD_MIN_PRIO (31)
-#define EKCFG_OS_IDLE_THREAD_STACK (512)
 #define EKCFG_OS_ISR_WORKQ (1)
 #define EKCFG_OS_ISR_WORKQ_PRIO (0)
 #define EKCFG_OS_ISR_WORKQ_STACK (1024)
 
 /* ========================================================================
- * 设备与总线框架 (dev)
+ * Device & Bus Framework (dev)
  * ======================================================================== */
 
 #define EKCFG_DEV (1)
 
 /* ========================================================================
- * VFS 虚拟文件系统
+ * Virtual File System (VFS)
  * ======================================================================== */
 
 #define EKCFG_VFS (1)
+#define EKCFG_IO_CONSOLE_PATH "/dev/uart0"
 #define EKCFG_VFS_MAX_FDS (16)
 #define EKCFG_VFS_MAX_NODES (30)
 #define EKCFG_VFS_NAME_LEN (12)
 #define EKCFG_VFS_TREE_DUMP_UTF8 (1)
 
 /* ========================================================================
- * Shell 模块
+ * Shell
  * ======================================================================== */
 
 #define EKCFG_SHELL (1)
-#define EKCFG_SHELL_BUF_SIZE (256)
 #define EKCFG_SHELL_PROMPT "gd32f470>"
+#define EKCFG_SHELL_BUF_SIZE (256)
 #define EKCFG_SHELL_CMD_MAX_ARGS (8)
 #define EKCFG_SHELL_UTF8 (1)
 #define EKCFG_SHELL_BUILTIN_CMDS (1)

@@ -32,19 +32,18 @@ int main(void)
     EK_LOG_INFO("main: entering RTOS");
 
     {
-        extern uint32_t _sram_vtor_start[];
         extern void ek_arch_start_first_thread(void);
         extern void ek_arch_switch_thread(void);
         uint32_t *vt = (uint32_t *)(uintptr_t)SCB->VTOR;
-        EK_LOG_INFO("VTOR=0x%08lx sram=0x%08lx heap=%lu",
-                    (unsigned long)SCB->VTOR,
-                    (unsigned long)(uintptr_t)_sram_vtor_start,
-                    (unsigned long)ek_heap_total_size());
-        EK_LOG_INFO("svc   vec=0x%08lx want=0x%08lx",
-                    (unsigned long)vt[11],
-                    (unsigned long)(uintptr_t)ek_arch_start_first_thread);
-        EK_LOG_INFO(
-            "pendsv vec=0x%08lx want=0x%08lx", (unsigned long)vt[14], (unsigned long)(uintptr_t)ek_arch_switch_thread);
+#    if EKCFG_ARCH_RAM_VECTOR
+        extern uint32_t _sram_vtor_start[];
+        EK_LOG_INFO("VTOR=0x%08lx sram=0x%08lx heap=%lu", SCB->VTOR, (uintptr_t)_sram_vtor_start, ek_heap_total_size());
+#    else
+        EK_LOG_INFO("VTOR=0x%08lx heap=%lu", SCB->VTOR, ek_heap_total_size());
+
+#    endif
+        EK_LOG_INFO("svc   vec=0x%08lx want=0x%08lx", vt[11], (uintptr_t)ek_arch_start_first_thread);
+        EK_LOG_INFO("pendsv vec=0x%08lx want=0x%08lx", vt[14], (uintptr_t)ek_arch_switch_thread);
     }
 
 #    if defined(EK_RUN_THREAD_METRIC)
