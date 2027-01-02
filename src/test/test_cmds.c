@@ -192,6 +192,17 @@ static int _cmd_test_timeslice(int argc, char *argv[], void *sh)
 EK_DEFINE_SHELL_CMD(test_timeslice, _cmd_test_timeslice);
 #    endif
 
+#    if EKCFG_OS_TLS == 1
+static int _cmd_test_tls(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(argc);
+    __EK_UNUSED(argv);
+    __EK_UNUSED(sh);
+    return tls_test_run();
+}
+EK_DEFINE_SHELL_CMD(test_tls, _cmd_test_tls);
+#    endif
+
 #    if EKCFG_SHELL_CMD_THREAD == 1
 // 验证 Shell 命令线程化与两段式 Ctrl+C：用法 test_ctrlc [sleep|spin]
 static int _cmd_test_ctrlc(int argc, char *argv[], void *sh)
@@ -302,6 +313,9 @@ static int _cmd_test_all(int argc, char *argv[], void *sh)
     int err = 0;
 #    if defined(__ARM_FP) && (__ARM_FP != 0)
     err += fpu_test();
+#    endif
+#    if EKCFG_OS_TLS == 1
+    err += tls_test_run();
 #    endif
     if (argc > 1 && strcmp(argv[1], "os") == 0)
     {

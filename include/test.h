@@ -61,5 +61,8 @@ int timer_test_run(void);
 int os_conformance_test(void);
 void os_stackoverflow_test(void);
 int fpu_test(void);
+#if (EKCFG_OS == 1) && (EKCFG_OS_TLS == 1)
+int tls_test_run(void);
+#endif
 
 #endif // TEST_H

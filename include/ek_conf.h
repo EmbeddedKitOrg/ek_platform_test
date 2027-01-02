@@ -81,6 +81,8 @@
 #define EKCFG_OS_ISR_WORKQ (1)
 #define EKCFG_OS_ISR_WORKQ_PRIO (0)
 #define EKCFG_OS_ISR_WORKQ_STACK (1024)
+#define EKCFG_OS_TLS (1)
+#define EKCFG_OS_TLS_STATIC_SIZE (32)
 
 /* ========================================================================
  * Device & Bus Framework (dev)
