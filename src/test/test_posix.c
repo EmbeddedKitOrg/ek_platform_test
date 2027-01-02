@@ -14,6 +14,13 @@
 #    include <string.h>
 #    include <time.h>
 #    include <unistd.h>
+#    if EKCFG_POSIX_FS == 1
+#        include <fcntl.h>
+#        include <poll.h>
+#        include <sys/ioctl.h>
+#        include <sys/stat.h>
+#        include "ek/vfs/vfs_core.h"
+#    endif
 
 #    include "ek/mem/heap.h"
 #    include "ek/os/thread.h"
@@ -514,6 +521,211 @@ static int _test_tsd_and_sem(void)
     return 0;
 }
 
+#    if EKCFG_POSIX_FS == 1
+/* ========================================================================
+ * 7. POSIX File I/O & Poll (VFS bridge)
+ * ======================================================================== */
+#        define PMEM_SIZE          (64U)
+#        define PMEM_IOCTL_SET_TAG (0x1001UL)
+#        define PMEM_IOCTL_GET_TAG (0x1002UL)
+
+typedef struct
+{
+    uint8_t data[PMEM_SIZE];
+    uint32_t tag;
+    volatile uint32_t poll_mask;
+} pmem_dev_t;
+
+static pmem_dev_t s_pmem;
+
+static ssize_t _pmem_read(void *priv, void *buf, size_t count, ek_off_t *offset)
+{
+    pmem_dev_t *d = (pmem_dev_t *)priv;
+    if (!d || !offset || (*offset < 0)) return -EINVAL;
+    if ((size_t)*offset >= PMEM_SIZE) return 0;
+
+    size_t avail = PMEM_SIZE - (size_t)*offset;
+    size_t n = (count < avail) ? count : avail;
+    memcpy(buf, &d->data[*offset], n);
+    *offset += (ek_off_t)n;
+    return (ssize_t)n;
+}
+
+static ssize_t _pmem_write(void *priv, const void *buf, size_t count, ek_off_t *offset)
+{
+    pmem_dev_t *d = (pmem_dev_t *)priv;
+    if (!d || !offset || (*offset < 0)) return -EINVAL;
+    if ((size_t)*offset >= PMEM_SIZE) return 0;
+
+    size_t avail = PMEM_SIZE - (size_t)*offset;
+    size_t n = (count < avail) ? count : avail;
+    memcpy(&d->data[*offset], buf, n);
+    *offset += (ek_off_t)n;
+    return (ssize_t)n;
+}
+
+static ek_off_t _pmem_lseek(void *priv, ek_off_t offset, int whence, ek_off_t *current)
+{
+    __EK_UNUSED(priv);
+    if (!current) return -EINVAL;
+
+    ek_off_t base = 0;
+    switch (whence)
+    {
+        case SEEK_SET:
+            base = 0;
+            break;
+        case SEEK_CUR:
+            base = *current;
+            break;
+        case SEEK_END:
+            base = (ek_off_t)PMEM_SIZE;
+            break;
+        default:
+            return -EINVAL;
+    }
+
+    ek_off_t next = base + offset;
+    if ((next < 0) || (next > (ek_off_t)PMEM_SIZE)) return -EINVAL;
+    *current = next;
+    return next;
+}
+
+static int _pmem_ioctl(void *priv, uint32_t request, void *arg)
+{
+    pmem_dev_t *d = (pmem_dev_t *)priv;
+    if (!d) return -EINVAL;
+
+    if (request == PMEM_IOCTL_SET_TAG)
+    {
+        if (!arg) return -EINVAL;
+        d->tag = *(const uint32_t *)arg;
+        return 0;
+    }
+    if (request == PMEM_IOCTL_GET_TAG)
+    {
+        if (!arg) return -EINVAL;
+        *(uint32_t *)arg = d->tag;
+        return 0;
+    }
+    return -ENOTTY;
+}
+
+static int _pmem_poll(void *priv, uint32_t events)
+{
+    pmem_dev_t *d = (pmem_dev_t *)priv;
+    return (int)(__atomic_load_n(&d->poll_mask, __ATOMIC_ACQUIRE) & events);
+}
+
+static const ek_vfs_ops_t s_pmem_ops = {
+    .read = _pmem_read,
+    .write = _pmem_write,
+    .lseek = _pmem_lseek,
+    .ioctl = _pmem_ioctl,
+    .poll = _pmem_poll,
+};
+
+static void *_poll_trigger_worker(void *arg)
+{
+    pmem_dev_t *d = (pmem_dev_t *)arg;
+    usleep(6000U);
+    __atomic_store_n(&d->poll_mask, (uint32_t)POLLIN, __ATOMIC_RELEASE);
+    return NULL;
+}
+
+static int _test_vfs_posix(void)
+{
+    int nodes_before = ek_vfs_node_avail();
+
+    /* 1. mkdir / stat / access / rmdir 语义校验 */
+    P_CHECK(!mkdir("/posix_tmp", 0755U), "mkdir /posix_tmp");
+    P_CHECK((mkdir("/posix_tmp", 0755U) == -1) && (errno == EEXIST), "mkdir dup EEXIST");
+    P_CHECK((mkdir("/posix_tmp/no_parent/child", 0755U) == -1) && (errno == ENOENT), "mkdir missing parent ENOENT");
+    P_CHECK(!mkdir("/posix_tmp/sub", 0755U), "mkdir /posix_tmp/sub");
+
+    struct stat st;
+    P_CHECK(!stat("/posix_tmp", &st) && S_ISDIR(st.st_mode), "stat dir");
+    P_CHECK(!access("/posix_tmp/sub", F_OK | R_OK), "access dir");
+    P_CHECK((rmdir("/posix_tmp") == -1) && (errno == ENOTEMPTY), "rmdir non-empty ENOTEMPTY");
+    P_CHECK(!rmdir("/posix_tmp/sub"), "rmdir sub");
+    P_CHECK(!rmdir("/posix_tmp"), "rmdir parent");
+    P_CHECK((access("/posix_tmp", F_OK) == -1) && (errno == ENOENT), "access removed ENOENT");
+
+    /* 2. 注册虚拟内存设备测试 open/read/write/lseek/pread/pwrite/ioctl/fcntl/fstat/isatty/poll */
+    memset(&s_pmem, 0, sizeof(s_pmem));
+    P_CHECK(!ek_vfs_register("/dev/posix_mem", EK_VFS_DEV, &s_pmem_ops, &s_pmem), "register /dev/posix_mem");
+
+    int fd = open("/dev/posix_mem", O_RDWR);
+    P_CHECK(fd >= 3, "open /dev/posix_mem");
+
+    P_CHECK(!fstat(fd, &st) && S_ISCHR(st.st_mode) && (st.st_size == (off_t)PMEM_SIZE), "fstat pmem size");
+    P_CHECK(!isatty(fd) && (errno == ENOTTY), "isatty seekable dev -> ENOTTY");
+    P_CHECK(isatty(STDOUT_FILENO) == 1, "isatty stdout == 1");
+    P_CHECK(!isatty(99) && (errno == EBADF), "isatty invalid fd -> EBADF");
+
+    /* write / lseek / pwrite / pread / read */
+    P_CHECK(write(fd, "hello", 5U) == 5, "write hello");
+    P_CHECK(lseek(fd, 0, SEEK_CUR) == 5, "lseek cur == 5");
+
+    P_CHECK(pwrite(fd, "XY", 2U, 10) == 2, "pwrite @10");
+    P_CHECK(lseek(fd, 0, SEEK_CUR) == 5, "pwrite preserves offset");
+
+    char buf[16];
+    memset(buf, 0, sizeof(buf));
+    P_CHECK((pread(fd, buf, 2U, 10) == 2) && !memcmp(buf, "XY", 2U), "pread @10");
+    P_CHECK(lseek(fd, 0, SEEK_CUR) == 5, "pread preserves offset");
+
+    P_CHECK(lseek(fd, 0, SEEK_SET) == 0, "lseek set 0");
+    memset(buf, 0, sizeof(buf));
+    P_CHECK((read(fd, buf, 5U) == 5) && !memcmp(buf, "hello", 5U), "read hello");
+
+    /* fcntl F_GETFL / F_SETFL / F_GETFD */
+    int fl = fcntl(fd, F_GETFL);
+    P_CHECK((fl >= 0) && ((fl & O_ACCMODE) == O_RDWR), "fcntl F_GETFL");
+    P_CHECK(!fcntl(fd, F_SETFL, O_NONBLOCK | O_APPEND), "fcntl F_SETFL");
+    fl = fcntl(fd, F_GETFL);
+    P_CHECK(((fl & O_ACCMODE) == O_RDWR) && (fl & O_NONBLOCK) && (fl & O_APPEND), "fcntl flags updated");
+    P_CHECK(fcntl(fd, F_GETFD) == 0, "fcntl F_GETFD");
+
+    /* ioctl & fsync */
+    uint32_t tag_in = 0x1234ABCDU;
+    uint32_t tag_out = 0U;
+    P_CHECK(!ioctl(fd, PMEM_IOCTL_SET_TAG, &tag_in), "ioctl set tag");
+    P_CHECK(!ioctl(fd, PMEM_IOCTL_GET_TAG, &tag_out) && (tag_out == tag_in), "ioctl get tag");
+    P_CHECK((ioctl(fd, 0x9999UL, NULL) == -1) && (errno == ENOTTY), "ioctl unknown ENOTTY");
+    P_CHECK(!fsync(fd), "fsync ok");
+
+    /* poll: 非阻塞/超时/POLLNVAL/负 fd/跨线程唤醒/stdout POLLOUT */
+    struct pollfd pfds[3];
+    pfds[0].fd = fd;
+    pfds[0].events = (short)POLLIN;
+    pfds[1].fd = -1;
+    pfds[1].events = (short)POLLIN;
+    P_CHECK(poll(pfds, 2U, 0) == 0, "poll nonblock 0");
+    P_CHECK(poll(pfds, 2U, 4) == 0, "poll timeout 4ms");
+
+    pfds[2].fd = 99;
+    pfds[2].events = (short)POLLIN;
+    P_CHECK((poll(pfds, 3U, 0) == 1) && (pfds[2].revents == (short)POLLNVAL) && !pfds[1].revents, "poll POLLNVAL");
+
+    pthread_t trig = 0;
+    P_CHECK(!pthread_create(&trig, NULL, _poll_trigger_worker, &s_pmem), "poll trigger thread");
+    P_CHECK((poll(&pfds[0], 1U, 100) == 1) && (pfds[0].revents == (short)POLLIN), "poll cross-thread POLLIN");
+    P_CHECK(!pthread_join(trig, NULL), "poll trigger join");
+
+    struct pollfd out_pfd = { .fd = STDOUT_FILENO, .events = (short)POLLOUT, .revents = 0 };
+    P_CHECK((poll(&out_pfd, 1U, 0) == 1) && (out_pfd.revents & (short)POLLOUT), "poll stdout POLLOUT");
+
+    /* close & unregister & 确认无节点泄漏 */
+    P_CHECK(!close(fd), "close pmem");
+    P_CHECK((close(fd) == -1) && (errno == EBADF), "double close EBADF");
+    P_CHECK(!ek_vfs_unregister("/dev/posix_mem"), "unregister /dev/posix_mem");
+    P_CHECK(ek_vfs_node_avail() == nodes_before, "vfs node count restored");
+
+    return 0;
+}
+#    endif /* EKCFG_POSIX_FS == 1 */
+
 int posix_test_run(void)
 {
     EK_LOG_INFO("========== test_posix start ==========");
@@ -535,6 +747,11 @@ int posix_test_run(void)
 
     if (_test_tsd_and_sem()) return -1;
     EK_LOG_INFO("[PASS] pthread_key TSD destructors & semaphore");
+
+#    if EKCFG_POSIX_FS == 1
+    if (_test_vfs_posix()) return -1;
+    EK_LOG_INFO("[PASS] vfs posix file I/O (open/read/write/lseek/pread/pwrite/ioctl/fcntl/stat/poll)");
+#    endif
 
     EK_LOG_INFO("========== test_posix ALL PASS ==========");
     return 0;

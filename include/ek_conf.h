@@ -141,6 +141,7 @@
 #define EKCFG_POSIX_PTHREAD_KEYS_MAX (16)
 #define EKCFG_POSIX_SEM (1)
 #define EKCFG_POSIX_CLOCK (1)
+#define EKCFG_POSIX_FS (1)
 
 #endif /* EK_CONF_H */
 // clang-format on
