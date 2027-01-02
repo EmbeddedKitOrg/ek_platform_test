@@ -242,6 +242,17 @@ static int _cmd_test_fpu(int argc, char *argv[], void *sh)
 EK_DEFINE_SHELL_CMD(test_fpu, _cmd_test_fpu);
 #    endif
 
+#    if (EKCFG_OS == 1) && (EKCFG_POSIX == 1)
+static int _cmd_test_posix(int argc, char *argv[], void *sh)
+{
+    __EK_UNUSED(argc);
+    __EK_UNUSED(argv);
+    __EK_UNUSED(sh);
+    return posix_test_run();
+}
+EK_DEFINE_SHELL_CMD(test_posix, _cmd_test_posix);
+#    endif
+
 #    if defined(__arm__) || defined(__thumb__)
 // 主动触发 HardFault 验证 coredump：用法 test_hardfault [udf|bus|null]
 static int _cmd_test_hardfault(int argc, char *argv[], void *sh)
@@ -316,6 +327,9 @@ static int _cmd_test_all(int argc, char *argv[], void *sh)
 #    endif
 #    if EKCFG_OS_TLS == 1
     err += tls_test_run();
+#    endif
+#    if EKCFG_POSIX == 1
+    err += posix_test_run();
 #    endif
     if (argc > 1 && strcmp(argv[1], "os") == 0)
     {

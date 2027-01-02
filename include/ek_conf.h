@@ -131,5 +131,16 @@
 #define EKCFG_BOOT_PROG_ALIGN (4)
 #define EKCFG_BOOT_XFER_BUF_SIZE (128)
 
+/* ========================================================================
+ * POSIX Compatibility Layer
+ * ======================================================================== */
+
+#define EKCFG_POSIX (1)
+#define EKCFG_POSIX_PTHREAD (1)
+#define EKCFG_POSIX_PTHREAD_DEFAULT_STACK (2048)
+#define EKCFG_POSIX_PTHREAD_KEYS_MAX (16)
+#define EKCFG_POSIX_SEM (1)
+#define EKCFG_POSIX_CLOCK (1)
+
 #endif /* EK_CONF_H */
 // clang-format on

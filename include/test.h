@@ -64,5 +64,8 @@ int fpu_test(void);
 #if (EKCFG_OS == 1) && (EKCFG_OS_TLS == 1)
 int tls_test_run(void);
 #endif
+#if (EKCFG_OS == 1) && (EKCFG_POSIX == 1)
+int posix_test_run(void);
+#endif
 
 #endif // TEST_H
