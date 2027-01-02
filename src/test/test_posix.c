@@ -21,6 +21,12 @@
 #        include <sys/stat.h>
 #        include "ek/vfs/vfs_core.h"
 #    endif
+#    if EKCFG_POSIX_MQUEUE == 1
+#        include <mqueue.h>
+#    endif
+#    if EKCFG_POSIX_TIMER == 1
+#        include <signal.h>
+#    endif
 
 #    include "ek/mem/heap.h"
 #    include "ek/os/thread.h"
@@ -726,6 +732,245 @@ static int _test_vfs_posix(void)
 }
 #    endif /* EKCFG_POSIX_FS == 1 */
 
+#    if EKCFG_POSIX_MQUEUE == 1
+/* ========================================================================
+ * 8. POSIX Message Queues (<mqueue.h>)
+ * ======================================================================== */
+static void *_mq_consumer_worker(void *arg)
+{
+    mqd_t q = *(mqd_t *)arg;
+    char buf[32];
+    unsigned int prio = 0U;
+    ssize_t n = mq_receive(q, buf, sizeof(buf), &prio);
+    if ((n != 9) || (prio != 7U) || memcmp(buf, "async_msg", 9U))
+    {
+        return NULL;
+    }
+    return (void *)(uintptr_t)1U;
+}
+
+static int _test_mqueue(void)
+{
+    size_t heap_before = ek_heap_used();
+
+    /* 非法队列名检查 */
+    P_CHECK((mq_open("bad_name", O_RDWR) == (mqd_t)-1) && (errno == EINVAL), "mq_open no slash");
+    P_CHECK((mq_open("/a/b", O_RDWR) == (mqd_t)-1) && (errno == EINVAL), "mq_open multi slash");
+    P_CHECK((mq_open("/not_exist", O_RDONLY) == (mqd_t)-1) && (errno == ENOENT), "mq_open ENOENT");
+
+    struct mq_attr attr = { .mq_flags = 0, .mq_maxmsg = 4, .mq_msgsize = 32, .mq_curmsgs = 0 };
+    mqd_t mq1 = mq_open("/test_mq", O_RDWR | O_CREAT | O_EXCL, 0666U, &attr);
+    P_CHECK(mq1 != (mqd_t)-1, "mq_open create");
+    P_CHECK((mq_open("/test_mq", O_RDWR | O_CREAT | O_EXCL, 0666U, &attr) == (mqd_t)-1) && (errno == EEXIST),
+            "mq_open O_EXCL EEXIST");
+
+    mqd_t mq2 = mq_open("/test_mq", O_RDONLY | O_NONBLOCK);
+    P_CHECK(mq2 != (mqd_t)-1, "mq_open second desc");
+
+    struct mq_attr ga = { 0 };
+    P_CHECK(!mq_getattr(mq2, &ga) && (ga.mq_maxmsg == 4) && (ga.mq_msgsize == 32) && (ga.mq_flags & O_NONBLOCK),
+            "mq_getattr mq2");
+
+    /* 优先级排序（高优先先出，同优先级 FIFO）与长度保留 */
+    P_CHECK(!mq_send(mq1, "low1", 4U, 1U), "mq_send low1");
+    P_CHECK(!mq_send(mq1, "high", 4U, 10U), "mq_send high");
+    P_CHECK(!mq_send(mq1, "low2", 4U, 1U), "mq_send low2");
+    P_CHECK(!mq_send(mq1, "mid", 3U, 5U), "mq_send mid");
+
+    /* 队满：timedsend 超时、超长 EMSGSIZE */
+    struct timespec abs_t = { 0, 0 };
+    clock_gettime(CLOCK_REALTIME, &abs_t);
+    _ts_add_ms(&abs_t, 4);
+    P_CHECK((mq_timedsend(mq1, "x", 1U, 0U, &abs_t) == -1) && (errno == ETIMEDOUT), "mq_timedsend full ETIMEDOUT");
+
+    char big_buf[40] = { 0 };
+    P_CHECK((mq_send(mq1, big_buf, sizeof(big_buf), 0U) == -1) && (errno == EMSGSIZE), "mq_send EMSGSIZE");
+
+    /* 接收校验顺序：high(10) -> mid(5) -> low1(1) -> low2(1) */
+    char rbuf[32];
+    unsigned int prio = 0U;
+    P_CHECK((mq_receive(mq2, rbuf, 16U, &prio) == -1) && (errno == EMSGSIZE), "mq_receive small buf EMSGSIZE");
+
+    P_CHECK((mq_receive(mq2, rbuf, sizeof(rbuf), &prio) == 4) && (prio == 10U) && !memcmp(rbuf, "high", 4U),
+            "mq_recv high");
+    P_CHECK((mq_receive(mq2, rbuf, sizeof(rbuf), &prio) == 3) && (prio == 5U) && !memcmp(rbuf, "mid", 3U),
+            "mq_recv mid");
+    P_CHECK((mq_receive(mq2, rbuf, sizeof(rbuf), &prio) == 4) && (prio == 1U) && !memcmp(rbuf, "low1", 4U),
+            "mq_recv low1");
+    P_CHECK((mq_receive(mq2, rbuf, sizeof(rbuf), &prio) == 4) && (prio == 1U) && !memcmp(rbuf, "low2", 4U),
+            "mq_recv low2");
+
+    /* 队空：非阻塞 EAGAIN 与 timedreceive ETIMEDOUT */
+    P_CHECK((mq_receive(mq2, rbuf, sizeof(rbuf), &prio) == -1) && (errno == EAGAIN), "mq_recv nonblock EAGAIN");
+    clock_gettime(CLOCK_REALTIME, &abs_t);
+    _ts_add_ms(&abs_t, 4);
+    P_CHECK((mq_timedreceive(mq1, rbuf, sizeof(rbuf), &prio, &abs_t) == -1) && (errno == ETIMEDOUT),
+            "mq_timedreceive empty ETIMEDOUT");
+
+    /* mq_setattr 切换非阻塞标志 */
+    struct mq_attr sa = { .mq_flags = 0 };
+    struct mq_attr oa = { 0 };
+    P_CHECK(!mq_setattr(mq2, &sa, &oa) && (oa.mq_flags & O_NONBLOCK), "mq_setattr clear O_NONBLOCK");
+    P_CHECK(!mq_getattr(mq2, &ga) && !(ga.mq_flags & O_NONBLOCK), "mq_getattr cleared");
+
+    /* 跨线程阻塞收发 */
+    pthread_t cth = 0;
+    P_CHECK(!pthread_create(&cth, NULL, _mq_consumer_worker, &mq2), "mq consumer create");
+    usleep(3000U);
+    P_CHECK(!mq_send(mq1, "async_msg", 9U, 7U), "mq_send async");
+    void *cret = NULL;
+    P_CHECK(!pthread_join(cth, &cret) && (cret != NULL), "mq consumer join");
+
+    /* unlink 后原描述符仍可用，全部 close 后销毁并零堆泄漏 */
+    P_CHECK(!mq_unlink("/test_mq"), "mq_unlink");
+    P_CHECK((mq_open("/test_mq", O_RDONLY) == (mqd_t)-1) && (errno == ENOENT), "mq_open after unlink ENOENT");
+    P_CHECK(!mq_send(mq1, "bye", 3U, 0U), "mq_send after unlink");
+    P_CHECK((mq_receive(mq2, rbuf, sizeof(rbuf), &prio) == 3) && !memcmp(rbuf, "bye", 3U), "mq_recv after unlink");
+
+    P_CHECK(!mq_close(mq1), "mq_close mq1");
+    P_CHECK((mq_close(mq1) == -1) && (errno == EBADF), "mq_close double EBADF");
+    P_CHECK(!mq_close(mq2), "mq_close mq2");
+
+    size_t heap_after = ek_heap_used();
+    P_CHECK(heap_after == heap_before, "mqueue zero heap leak");
+    return 0;
+}
+#    endif /* EKCFG_POSIX_MQUEUE == 1 */
+
+#    if EKCFG_POSIX_TIMER == 1
+/* ========================================================================
+ * 9. POSIX Timers (timer_create / settime / gettime / getoverrun / delete)
+ * ======================================================================== */
+typedef struct
+{
+    sem_t done_sem;
+    volatile uint32_t fires;
+    volatile int last_val;
+    timer_t self_id;
+} ptmr_ctx_t;
+
+static void _ptmr_oneshot_cb(union sigval sv)
+{
+    ptmr_ctx_t *ctx = (ptmr_ctx_t *)sv.sival_ptr;
+    __atomic_fetch_add(&ctx->fires, 1U, __ATOMIC_RELAXED);
+    ctx->last_val = 42;
+    sem_post(&ctx->done_sem);
+}
+
+static void _ptmr_periodic_cb(union sigval sv)
+{
+    ptmr_ctx_t *ctx = (ptmr_ctx_t *)sv.sival_ptr;
+    uint32_t n = __atomic_add_fetch(&ctx->fires, 1U, __ATOMIC_ACQ_REL);
+    if (n == 4U)
+    {
+        sem_post(&ctx->done_sem);
+    }
+}
+
+static void _ptmr_self_delete_cb(union sigval sv)
+{
+    ptmr_ctx_t *ctx = (ptmr_ctx_t *)sv.sival_ptr;
+    __atomic_fetch_add(&ctx->fires, 1U, __ATOMIC_RELAXED);
+    timer_delete(ctx->self_id);
+    sem_post(&ctx->done_sem);
+}
+
+static int _test_posix_timer(void)
+{
+    /* 1. SIGEV_SIGNAL 返回 ENOTSUP */
+    struct sigevent sev_sig;
+    memset(&sev_sig, 0, sizeof(sev_sig));
+    sev_sig.sigev_notify = SIGEV_SIGNAL;
+    timer_t bad_id = 0;
+    P_CHECK((timer_create(CLOCK_MONOTONIC, &sev_sig, &bad_id) == -1) && (errno == ENOTSUP), "SIGEV_SIGNAL ENOTSUP");
+
+    /* 2. SIGEV_NONE: settime / gettime / ovalue / disarm / delete / stale check */
+    timer_t t_none = 0;
+    P_CHECK(!timer_create(CLOCK_MONOTONIC, NULL, &t_none), "timer_create NONE");
+    struct itimerspec cur = { 0 };
+    P_CHECK(!timer_gettime(t_none, &cur) && !cur.it_value.tv_sec && !cur.it_value.tv_nsec, "timer_gettime disarmed");
+
+    struct itimerspec arm = {
+        .it_value = { .tv_sec = 0, .tv_nsec = 25000000L },
+        .it_interval = { .tv_sec = 0, .tv_nsec = 10000000L },
+    };
+    P_CHECK(!timer_settime(t_none, 0, &arm, NULL), "timer_settime arm");
+    P_CHECK(!timer_gettime(t_none, &cur) && ((cur.it_value.tv_sec > 0) || (cur.it_value.tv_nsec > 0)) &&
+                (cur.it_interval.tv_nsec == 10000000L),
+            "timer_gettime armed");
+
+    struct itimerspec disarm = { 0 };
+    struct itimerspec prev = { 0 };
+    P_CHECK(!timer_settime(t_none, 0, &disarm, &prev), "timer_settime disarm");
+    P_CHECK((prev.it_value.tv_sec > 0) || (prev.it_value.tv_nsec > 0), "timer_settime ovalue");
+    P_CHECK(!timer_delete(t_none), "timer_delete NONE");
+    P_CHECK((timer_gettime(t_none, &cur) == -1) && (errno == EINVAL), "stale timer_t EINVAL");
+
+    /* 3. SIGEV_THREAD 单次定时器 */
+    ptmr_ctx_t ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    P_CHECK(!sem_init(&ctx.done_sem, 0, 0U), "ptmr sem_init");
+
+    struct sigevent sev;
+    memset(&sev, 0, sizeof(sev));
+    sev.sigev_notify = SIGEV_THREAD;
+    sev.sigev_notify_function = _ptmr_oneshot_cb;
+    sev.sigev_value.sival_ptr = &ctx;
+
+    timer_t t_one = 0;
+    P_CHECK(!timer_create(CLOCK_MONOTONIC, &sev, &t_one), "timer_create oneshot");
+    struct itimerspec one_ts = { .it_value = { .tv_sec = 0, .tv_nsec = 5000000L }, .it_interval = { 0, 0 } };
+    P_CHECK(!timer_settime(t_one, 0, &one_ts, NULL), "timer_settime oneshot");
+
+    struct timespec wait_abs = { 0, 0 };
+    clock_gettime(CLOCK_REALTIME, &wait_abs);
+    _ts_add_ms(&wait_abs, 100);
+    P_CHECK(!sem_timedwait(&ctx.done_sem, &wait_abs), "oneshot fired");
+    usleep(8000U);
+    P_CHECK((__atomic_load_n(&ctx.fires, __ATOMIC_ACQUIRE) == 1U) && (ctx.last_val == 42), "oneshot fires == 1");
+    P_CHECK(!timer_delete(t_one), "timer_delete oneshot");
+
+    /* 4. SIGEV_THREAD 周期定时器（4ms 周期触发 >= 4 次） */
+    ctx.fires = 0U;
+    sev.sigev_notify_function = _ptmr_periodic_cb;
+    timer_t t_per = 0;
+    P_CHECK(!timer_create(CLOCK_MONOTONIC, &sev, &t_per), "timer_create periodic");
+    struct itimerspec per_ts = {
+        .it_value = { .tv_sec = 0, .tv_nsec = 4000000L },
+        .it_interval = { .tv_sec = 0, .tv_nsec = 4000000L },
+    };
+    P_CHECK(!timer_settime(t_per, 0, &per_ts, NULL), "timer_settime periodic");
+    clock_gettime(CLOCK_REALTIME, &wait_abs);
+    _ts_add_ms(&wait_abs, 100);
+    P_CHECK(!sem_timedwait(&ctx.done_sem, &wait_abs), "periodic reached 4 fires");
+    P_CHECK(timer_getoverrun(t_per) >= 0, "timer_getoverrun >= 0");
+    P_CHECK(!timer_delete(t_per), "timer_delete periodic");
+
+    uint32_t after_del = __atomic_load_n(&ctx.fires, __ATOMIC_ACQUIRE);
+    usleep(10000U);
+    P_CHECK(__atomic_load_n(&ctx.fires, __ATOMIC_ACQUIRE) == after_del, "periodic stopped after delete");
+
+    /* 5. TIMER_ABSTIME (CLOCK_REALTIME) + 回调内自删 timer_delete() */
+    ctx.fires = 0U;
+    sev.sigev_notify_function = _ptmr_self_delete_cb;
+    P_CHECK(!timer_create(CLOCK_REALTIME, &sev, &ctx.self_id), "timer_create self_del");
+    struct itimerspec abs_its = { 0 };
+    clock_gettime(CLOCK_REALTIME, &abs_its.it_value);
+    _ts_add_ms(&abs_its.it_value, 5);
+    P_CHECK(!timer_settime(ctx.self_id, TIMER_ABSTIME, &abs_its, NULL), "timer_settime TIMER_ABSTIME");
+
+    clock_gettime(CLOCK_REALTIME, &wait_abs);
+    _ts_add_ms(&wait_abs, 100);
+    P_CHECK(!sem_timedwait(&ctx.done_sem, &wait_abs), "self_delete fired");
+    P_CHECK(__atomic_load_n(&ctx.fires, __ATOMIC_ACQUIRE) == 1U, "self_delete fires == 1");
+    usleep(2000U);
+    P_CHECK((timer_delete(ctx.self_id) == -1) && (errno == EINVAL), "self_deleted timer_t already freed");
+
+    P_CHECK(!sem_destroy(&ctx.done_sem), "ptmr sem_destroy");
+    return 0;
+}
+#    endif /* EKCFG_POSIX_TIMER == 1 */
+
 int posix_test_run(void)
 {
     EK_LOG_INFO("========== test_posix start ==========");
@@ -751,6 +996,16 @@ int posix_test_run(void)
 #    if EKCFG_POSIX_FS == 1
     if (_test_vfs_posix()) return -1;
     EK_LOG_INFO("[PASS] vfs posix file I/O (open/read/write/lseek/pread/pwrite/ioctl/fcntl/stat/poll)");
+#    endif
+
+#    if EKCFG_POSIX_MQUEUE == 1
+    if (_test_mqueue()) return -1;
+    EK_LOG_INFO("[PASS] mqueue (priority/timed/nonblock/unlink/zero-leak)");
+#    endif
+
+#    if EKCFG_POSIX_TIMER == 1
+    if (_test_posix_timer()) return -1;
+    EK_LOG_INFO("[PASS] posix timer (NONE/oneshot/periodic/ABSTIME/self-delete)");
 #    endif
 
     EK_LOG_INFO("========== test_posix ALL PASS ==========");
